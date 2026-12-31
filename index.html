@@ -3,656 +3,196 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cara 的星光森林奇幻物语</title>
+<title>Cara 的星光森林奇幻物语 2.0</title>
 <style>
   :root {
-    --bg-top: #0f292e;
-    --bg-mid: #1a4341;
-    --bg-bot: #27594b;
-    --card-bg: rgba(255, 255, 255, 0.11);
-    --card-border: rgba(255, 255, 255, 0.25);
-    --accent: #ffd166;
-    --mint: #80ed99;
-    --coral: #ff758f;
-    --text-main: #f8f9fa;
-    --text-sub: #d8f3dc;
+    --bg1: #0b1d26;
+    --bg2: #163840;
+    --bg3: #245550;
+    --gold: #ffd166;
+    --mint: #7ae582;
+    --pink: #ff8fa3;
+    --blue: #72efdd;
+    --glass: rgba(18, 38, 44, 0.62);
+    --border: rgba(255, 255, 255, 0.22);
   }
-
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
-
   body {
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    color: var(--text-main);
+    color: #f8f9fa;
     min-height: 100vh;
-    background: linear-gradient(160deg, var(--bg-top), var(--bg-mid), var(--bg-bot));
-    transition: background 1.5s ease;
-    overflow-x: hidden;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
+    background: linear-gradient(170deg, var(--bg1), var(--bg2), var(--bg3));
+    transition: background 1.8s ease;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 14px; overflow-x: hidden;
   }
+  #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
 
-  #forestCanvas {
-    position: fixed;
-    top: 0; left: 0; width: 100%; height: 100%;
-    z-index: 0;
-    pointer-events: none;
-  }
-
+  /* 顶部豪华 HUD 状态栏 */
   .hud {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    max-width: 540px;
-    background: rgba(15, 35, 34, 0.65);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid var(--card-border);
-    border-radius: 18px;
-    padding: 12px 16px;
-    margin-bottom: 14px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+    position: relative; z-index: 5; width: 100%; max-width: 580px;
+    background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+    border: 1px solid var(--border); border-radius: 20px; padding: 10px 14px;
+    margin-bottom: 12px; display: none; flex-direction: column; gap: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
   }
-
-  .stats { display: flex; gap: 14px; align-items: center; font-size: 14px; font-weight: 600; }
-  .stat-pill {
-    background: rgba(255,255,255,0.1);
-    padding: 5px 11px;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    gap: 5px;
+  .hud-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .bars { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .pill {
+    background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.14);
+    padding: 4px 10px; border-radius: 16px; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; gap: 5px;
   }
-  .hp-val { color: var(--mint); }
-  .luck-val { color: var(--accent); }
-
-  .inventory { display: flex; gap: 6px; align-items: center; }
-  .item-slot {
-    font-size: 12px;
-    background: rgba(255, 209, 102, 0.18);
-    border: 1px solid rgba(255, 209, 102, 0.45);
-    color: #fff3b0;
-    padding: 4px 9px;
-    border-radius: 12px;
-    cursor: pointer;
-    transition: all 0.2s;
+  .hud-btns { display: flex; gap: 6px; }
+  .icon-btn {
+    background: rgba(255,255,255,0.12); border: 1px solid var(--border); color: #fff;
+    border-radius: 12px; padding: 4px 10px; font-size: 12px; cursor: pointer; transition: 0.2s;
   }
-  .item-slot:hover { transform: translateY(-2px); background: rgba(255, 209, 102, 0.3); }
-
-  .sound-btn {
-    background: none; border: 1px solid var(--card-border); color: var(--text-main);
-    border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 14px;
+  .icon-btn:hover { background: rgba(255,209,102,0.28); border-color: var(--gold); }
+  .bag-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; min-height: 26px; }
+  .bag-item {
+    font-size: 12px; background: rgba(255,209,102,0.16); border: 1px solid rgba(255,209,102,0.45);
+    color: #fff3b0; padding: 3px 9px; border-radius: 10px; cursor: pointer; transition: 0.2s;
   }
+  .bag-item:hover { transform: translateY(-2px); background: rgba(255,209,102,0.32); }
 
+  /* 主舞台卡片 */
   .stage {
-    position: relative;
-    z-index: 2;
-    width: 100%;
-    max-width: 540px;
-    background: var(--card-bg);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    border: 1px solid var(--card-border);
-    border-radius: 24px;
-    padding: 26px 22px;
-    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.3);
-    animation: fadeIn 0.6s ease;
+    position: relative; z-index: 5; width: 100%; max-width: 580px;
+    background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border); border-radius: 26px; padding: 24px 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.38);
+    animation: slideUp 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   }
-
-  @keyframes fadeIn {
-    from { opacity: 0; transform: translateY(14px); }
-    to { opacity: 1; transform: translateY(0); }
-  }
-
-  @keyframes shake {
-    0%, 100% { transform: translateX(0); }
-    25% { transform: translateX(-7px); }
-    75% { transform: translateX(7px); }
-  }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+  @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
   .shake { animation: shake 0.35s ease; }
 
-  .chapter-tag {
-    display: inline-block;
-    font-size: 12px;
-    letter-spacing: 1px;
-    color: var(--accent);
-    background: rgba(255, 209, 102, 0.15);
-    padding: 4px 12px;
-    border-radius: 20px;
-    margin-bottom: 12px;
+  .tag-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .tag {
+    font-size: 12px; color: var(--gold); background: rgba(255,209,102,0.15);
+    padding: 4px 12px; border-radius: 20px; letter-spacing: 0.8px;
   }
+  .npc-badge { font-size: 12px; color: var(--blue); opacity: 0.9; }
 
-  .scene-art {
-    font-size: 54px;
-    text-align: center;
-    margin: 8px 0 14px;
-    filter: drop-shadow(0 0 16px rgba(255, 230, 150, 0.5));
-    animation: float 3.5s ease-in-out infinite;
+  .art-box {
+    font-size: 56px; text-align: center; margin: 6px 0 12px;
+    filter: drop-shadow(0 0 20px rgba(255,220,130,0.55));
+    animation: bob 3.2s ease-in-out infinite;
   }
-  @keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-8px); }
-  }
+  @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
 
-  h1, h2 { font-size: 22px; margin-bottom: 12px; line-height: 1.4; }
-  .story-text {
-    font-size: 15.5px;
-    line-height: 1.75;
-    color: var(--text-sub);
-    margin-bottom: 22px;
-    white-space: pre-line;
+  h1, h2 { font-size: 21px; margin-bottom: 10px; line-height: 1.35; }
+  .dialogue {
+    background: rgba(0,0,0,0.22); border-left: 3px solid var(--gold);
+    padding: 12px 14px; border-radius: 0 14px 14px 0; margin-bottom: 16px;
+    font-size: 15px; line-height: 1.75; color: #e8f5e9; white-space: pre-line;
   }
+  .speaker { font-weight: 700; color: var(--gold); margin-bottom: 4px; font-size: 13px; }
 
-  .choices { display: flex; flex-direction: column; gap: 11px; }
+  .choices { display: flex; flex-direction: column; gap: 10px; }
   .btn {
-    background: rgba(255, 255, 255, 0.12);
-    border: 1px solid rgba(255, 255, 255, 0.28);
-    color: #fff;
-    padding: 14px 18px;
-    border-radius: 16px;
-    font-size: 15px;
-    text-align: left;
-    cursor: pointer;
-    transition: all 0.25s ease;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
+    width: 100%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.24);
+    color: #fff; padding: 13px 16px; border-radius: 15px; font-size: 14.5px;
+    text-align: left; cursor: pointer; transition: all 0.22s;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
-  .btn:hover {
-    background: rgba(255, 255, 255, 0.22);
-    border-color: var(--accent);
-    transform: translateX(4px);
+  .btn:hover:not(:disabled) { background: rgba(255,255,255,0.2); border-color: var(--gold); transform: translateX(4px); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .btn-main {
+    background: linear-gradient(135deg, #ffd166, #f4a261); color: #16302b;
+    font-weight: 700; border: none; justify-content: center; text-align: center;
+    box-shadow: 0 6px 22px rgba(255,209,102,0.35);
   }
-  .btn-primary {
-    background: linear-gradient(135deg, #ffd166, #f4a261);
-    color: #1d352e;
-    font-weight: 700;
-    border: none;
-    justify-content: center;
-    text-align: center;
-    box-shadow: 0 6px 20px rgba(255, 209, 102, 0.35);
-  }
-  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.05); }
+  .btn-main:hover { transform: translateY(-2px); filter: brightness(1.06); }
+  .badge { font-size: 11.5px; color: var(--gold); background: rgba(0,0,0,0.25); padding: 3px 8px; border-radius: 8px; flex-shrink: 0; }
 
-  .hint-badge { font-size: 12px; opacity: 0.9; color: var(--accent); margin-left: 8px; flex-shrink: 0; }
-
-  .minigame-box {
-    background: rgba(0, 0, 0, 0.25);
-    border-radius: 18px;
-    padding: 20px;
-    text-align: center;
-    margin-bottom: 10px;
+  /* 小游戏通用容器 */
+  .mg-panel {
+    background: rgba(8, 20, 26, 0.55); border: 1px solid rgba(255,255,255,0.18);
+    border-radius: 18px; padding: 14px; text-align: center; margin-bottom: 12px;
   }
-  .ring-arena {
-    position: relative;
-    width: 170px;
-    height: 170px;
-    margin: 12px auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-  }
-  .target-ring {
-    position: absolute;
-    width: 90px;
-    height: 90px;
-    border: 4px solid var(--mint);
-    border-radius: 50%;
-    box-shadow: 0 0 18px var(--mint);
-  }
-  .pulse-ring {
-    position: absolute;
-    width: 160px;
-    height: 160px;
-    border: 3px solid var(--accent);
-    border-radius: 50%;
-    pointer-events: none;
-  }
-  .tap-core {
-    width: 64px; height: 64px;
-    background: radial-gradient(circle, #ffd166, #f4a261);
-    border-radius: 50%;
-    display: flex; align-items: center; justify-content: center;
-    color: #1b3a34; font-weight: 700; font-size: 13px;
-    box-shadow: 0 0 20px rgba(255,209,102,0.6);
+  #catchCanvas {
+    width: 100%; height: 240px; background: radial-gradient(circle at top, #1b3b4b, #0c1c24);
+    border-radius: 14px; display: block; touch-action: none; cursor: ew-resize;
   }
 
-  .float-toast {
-    position: fixed;
-    top: 75px;
-    left: 50%;
-    transform: translateX(-50%);
-    z-index: 99;
-    background: rgba(20, 45, 42, 0.92);
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    padding: 8px 18px;
-    border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    pointer-events: none;
-    animation: popUp 1.8s forwards;
+  /* 蘑菇音符记忆矩阵 */
+  .pad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 260px; margin: 14px auto; }
+  .music-pad {
+    height: 82px; border-radius: 18px; border: 2px solid rgba(255,255,255,0.25);
+    font-size: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.18s; background: rgba(255,255,255,0.08);
   }
-  @keyframes popUp {
+  .music-pad.lit { transform: scale(1.06); background: rgba(255, 209, 102, 0.55); border-color: #fff; box-shadow: 0 0 24px var(--gold); }
+
+  /* 星图连线网格 */
+  .star-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 280px; margin: 14px auto; }
+  .star-node {
+    height: 72px; border-radius: 50%; border: 2px dashed rgba(114, 239, 221, 0.45);
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+    cursor: pointer; transition: 0.25s; background: rgba(255,255,255,0.05);
+  }
+  .star-node.active { border-style: solid; border-color: var(--gold); background: rgba(255,209,102,0.3); box-shadow: 0 0 18px var(--gold); }
+
+  /* 图鉴弹窗 */
+  .modal {
+    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-card {
+    background: #142f36; border: 1px solid var(--gold); border-radius: 22px;
+    padding: 22px; max-width: 440px; width: 100%;
+  }
+  .dex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
+  .dex-cell {
+    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15);
+    border-radius: 14px; padding: 10px; text-align: center; font-size: 13px;
+  }
+  .dex-cell.unlocked { border-color: var(--mint); background: rgba(122,229,130,0.12); }
+
+  .toast {
+    position: fixed; top: 88px; left: 50%; transform: translateX(-50%); z-index: 99;
+    background: rgba(15, 35, 40, 0.95); border: 1px solid var(--gold); color: var(--gold);
+    padding: 8px 18px; border-radius: 20px; font-size: 13.5px; font-weight: 600;
+    pointer-events: none; animation: toastAnim 1.8s forwards;
+  }
+  @keyframes toastAnim {
     0% { opacity: 0; transform: translate(-50%, 10px); }
-    20% { opacity: 1; transform: translate(-50%, 0); }
-    80% { opacity: 1; transform: translate(-50%, -8px); }
-    100% { opacity: 0; transform: translate(-50%, -20px); }
+    18% { opacity: 1; transform: translate(-50%, 0); }
+    82% { opacity: 1; transform: translate(-50%, -6px); }
+    100% { opacity: 0; transform: translate(-50%, -18px); }
   }
-
-  .medal-card {
-    background: linear-gradient(145deg, rgba(255,209,102,0.22), rgba(128,237,153,0.15));
-    border: 1px solid rgba(255,209,102,0.55);
-    border-radius: 18px;
-    padding: 18px;
-    text-align: center;
-    margin: 14px 0 20px;
-  }
-  .medal-title { font-size: 20px; font-weight: 700; color: var(--accent); margin: 6px 0; }
 </style>
 </head>
 <body>
+<canvas id="bgCanvas"></canvas>
 
-<canvas id="forestCanvas"></canvas>
-
-<div class="hud" id="hudBar" style="display:none;">
-  <div class="stats">
-    <div class="stat-pill">🌿 元气 <span class="hp-val" id="hpText">100</span></div>
-    <div class="stat-pill">✨ 灵感 <span class="luck-val" id="luckText">50</span></div>
+<div class="hud" id="hud">
+  <div class="hud-top">
+    <div class="bars">
+      <div class="pill">🌿 元气 <span id="hpVal" style="color:var(--mint)">100</span></div>
+      <div class="pill">✨ 灵感 <span id="luckVal" style="color:var(--gold)">50</span></div>
+      <div class="pill">🐾 图鉴 <span id="dexVal" style="color:var(--blue)">0/4</span></div>
+    </div>
+    <div class="hud-btns">
+      <button class="icon-btn" id="openDexBtn">📖 生灵图鉴</button>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
   </div>
-  <div class="inventory" id="inventoryBox"></div>
-  <button class="sound-btn" id="soundToggle" title="音效开关">🔊</button>
+  <div class="bag-row" id="bagRow"></div>
 </div>
 
-<div class="stage" id="gameStage"></div>
+<div class="stage" id="stage"></div>
 
-<script>
-const canvas = document.getElementById('forestCanvas');
-const ctx = canvas.getContext('2d');
-let particles = new Array();
-let pointer = { x: -999, y: -999 };
+<div class="modal" id="dexModal">
+  <div class="modal-card">
+    <h3 style="color:var(--gold);text-align:center;">📖 星光森林生灵收集图鉴</h3>
+    <div class="dex-grid" id="dexGrid"></div>
+    <button class="btn btn-main" id="closeDexBtn">合上图鉴</button>
+  </div>
+</div>
 
-function resize() {
-  canvas.width = window.innerWidth;
-  canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
-
-for (let i = 0; i < 45; i++) {
-  particles.push({
-    x: Math.random() * canvas.width,
-    y: Math.random() * canvas.height,
-    r: Math.random() * 2.6 + 1,
-    vx: (Math.random() - 0.5) * 0.4,
-    vy: -Math.random() * 0.5 - 0.15,
-    phase: Math.random() * Math.PI * 2
-  });
-}
-
-window.addEventListener('mousemove', function(e) { pointer.x = e.clientX; pointer.y = e.clientY; });
-window.addEventListener('touchmove', function(e) {
-  if (e.touches[0]) { pointer.x = e.touches[0].clientX; pointer.y = e.touches[0].clientY; }
-});
-
-function animateForest() {
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  for (let i = 0; i < particles.length; i++) {
-    let p = particles[i];
-    p.x += p.vx;
-    p.y += p.vy;
-    p.phase += 0.03;
-    if (p.y < -10) p.y = canvas.height + 10;
-    if (p.x < -10) p.x = canvas.width + 10;
-    if (p.x > canvas.width + 10) p.x = -10;
-
-    let dx = pointer.x - p.x;
-    let dy = pointer.y - p.y;
-    let dist = Math.hypot(dx, dy);
-    if (dist < 120) {
-      p.x += dx * 0.012;
-      p.y += dy * 0.012;
-    }
-
-    let glow = (Math.sin(p.phase) + 1) * 0.4 + 0.2;
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(255, 232, 145, " + glow + ")";
-    ctx.shadowBlur = 12;
-    ctx.shadowColor = "#ffd166";
-    ctx.fill();
-  }
-  requestAnimationFrame(animateForest);
-}
-animateForest();
-
-let soundOn = true;
-const AudioCtx = window.AudioContext || window.webkitAudioContext;
-const audioCtx = AudioCtx ? new AudioCtx() : null;
-
-document.getElementById('soundToggle').onclick = function() {
-  soundOn = !soundOn;
-  document.getElementById('soundToggle').textContent = soundOn ? '🔊' : '🔇';
-};
-
-function playChime(freq, type, duration) {
-  freq = freq || 523.25;
-  type = type || 'sine';
-  duration = duration || 0.45;
-  if (!soundOn || !audioCtx) return;
-  if (audioCtx.state === 'suspended') audioCtx.resume();
-  const osc = audioCtx.createOscillator();
-  const gain = audioCtx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start();
-osc.stop(audioCtx.currentTime + duration);
-}
-let state = { hp: 100, luck: 50, items: new Array(), route: '' };
-const stage = document.getElementById('gameStage');
-const hudBar = document.getElementById('hudBar');
-function el(tag, className, text) {
-const node = document.createElement(tag);
-if (className) node.className = className;
-if (text !== undefined) node.textContent = text;
-return node;
-}
-function makeChoiceBtn(label, badgeText, onClick, isPrimary) {
-const btn = el('button', isPrimary ? 'btn btn-primary' : 'btn');
-if (isPrimary) {
-btn.textContent = label;
-} else {
-const left = el('span', '', label);
-const right = el('span', 'hint-badge', badgeText);
-btn.appendChild(left);
-btn.appendChild(right);
-}
-btn.onclick = onClick;
-return btn;
-}
-function showToast(msg) {
-const div = el('div', 'float-toast', msg);
-document.body.appendChild(div);
-setTimeout(function() { div.remove(); }, 1800);
-}
-function updateHUD() {
-document.getElementById('hpText').textContent = state.hp;
-document.getElementById('luckText').textContent = state.luck;
-const invBox = document.getElementById('inventoryBox');
-invBox.innerHTML = '';
-if (state.items.length === 0) {
-const empty = el('span', '', '🎒 空背包');
-empty.style.fontSize = '12px';
-empty.style.opacity = '0.6';
-invBox.appendChild(empty);
-} else {
-state.items.forEach(function(item, idx) {
-const tag = el('span', 'item-slot', item.icon + ' ' + item.name);
-tag.onclick = function() { useItem(idx); };
-invBox.appendChild(tag);
-});
-}
-}
-function changeStat(hpDelta, luckDelta, toastText) {
-state.hp = Math.max(0, Math.min(120, state.hp + hpDelta));
-state.luck = Math.max(0, state.luck + luckDelta);
-updateHUD();
-if (toastText) showToast(toastText);
-if (hpDelta < 0) {
-stage.classList.remove('shake');
-void stage.offsetWidth;
-stage.classList.add('shake');
-playChime(220, 'triangle', 0.35);
-} else if (hpDelta > 0 || luckDelta > 0) {
-playChime(659.25, 'sine', 0.4);
-}
-}
-function addItem(item) {
-state.items.push(item);
-updateHUD();
-showToast('获得道具：' + item.icon + ' ' + item.name);
-playChime(783.99, 'sine', 0.5);
-}
-function useItem(idx) {
-const item = state.items[idx];
-if (item.id === 'tea') {
-state.items.splice(idx, 1);
-changeStat(25, 5, '喝下暖心桂花奶茶，元气 +25！');
-} else {
-showToast(item.icon + ' ' + item.name + '：' + item.desc);
-}
-}
-function setTheme(top, mid, bot) {
-document.documentElement.style.setProperty('--bg-top', top);
-document.documentElement.style.setProperty('--bg-mid', mid);
-document.documentElement.style.setProperty('--bg-bot', bot);
-}
-function renderIntro() {
-hudBar.style.display = 'none';
-setTheme('#0f292e', '#1a4341', '#27594b');
-stage.innerHTML = '';
-stage.appendChild(el('div', 'chapter-tag', '✨ 定制治愈互动奇幻冒险'));
-stage.appendChild(el('div', 'scene-art', '🦌🌲✨'));
-stage.appendChild(el('h1', '', 'Cara 的星光森林奇幻物语'));
-stage.appendChild(el('div', 'story-text',
-'黄昏时分，一只背着邮差包的小白鹿停在窗前，递给 Cara 一封散发着青草香的信件——\n\n「森林深处的星光树屋正准备举办一场只属于你的疗愈茶话会，向导 咩咩咩 已在林间小径等候。带上你的好心情，出发吧！」'
-));
-const choices = el('div', 'choices');
-choices.appendChild(makeChoiceBtn('🌟 推开木门，踏入星光森林', '', startGame, true));
-stage.appendChild(choices);
-}
-function startGame() {
-playChime(523.25);
-state = { hp: 100, luck: 50, items: new Array(), route: '' };
-hudBar.style.display = 'flex';
-updateHUD();
-renderChapter1();
-}
-function renderChapter1() {
-setTheme('#133133', '#1f4e48', '#2d6a58');
-stage.innerHTML = '';
-stage.appendChild(el('div', 'chapter-tag', '第一章 · 萤火虫分岔小径'));
-stage.appendChild(el('div', 'scene-art', '🍄🏮🌿'));
-stage.appendChild(el('h2', '', '森林入口的温柔微风'));
-stage.appendChild(el('div', 'story-text',
-'刚走进森林，向导 咩咩咩 摇着小铃铛迎了上来：「欢迎来到星光森林，Cara！前面有两条通往树屋的小路，你想先去哪边逛逛？」'
-));
-const choices = el('div', 'choices');
-choices.appendChild(makeChoiceBtn('🍵 飘着甜香的「松鼠烘焙屋」', '获得补给道具', function() { chooseCh1('tea'); }, false));
-choices.appendChild(makeChoiceBtn('🔭 挂满风铃的「树梢观星台」', '灵感大幅提升', function() { chooseCh1('bell'); }, false));
-stage.appendChild(choices);
-}
-function chooseCh1(type) {
-state.route = type;
-if (type === 'tea') {
-addItem({ id: 'tea', icon: '🧋', name: '桂花暖心奶茶', desc: '可随时点击恢复 25 点元气' });
-changeStat(0, 10, '店长送了你一杯温热的桂花奶茶！');
-} else {
-addItem({ id: 'bell', icon: '🎐', name: '星光许愿风铃', desc: '关键时刻能带来好运加持' });
-changeStat(0, 25, '听着风铃声，灵感 +25！');
-}
-setTimeout(renderChapter2, 600);
-}
-let ringAnimId = null;
-let ringRadius = 160;
-let hits = 0;
-let tries = 5;
-let hitEl = null;
-let tryEl = null;
-let fbEl = null;
-let pulseEl = null;
-function renderChapter2() {
-setTheme('#1b264f', '#274690', '#3066be');
-stage.innerHTML = '';
-stage.appendChild(el('div', 'chapter-tag', '第二章 · 互动节奏考验'));
-stage.appendChild(el('div', 'scene-art', '🦉🎶🌙'));
-stage.appendChild(el('h2', '', '唤醒迷雾溪谷的树灵'));
-stage.appendChild(el('div', 'story-text',
-'通往树屋的木桥被软绵绵的云朵雾气挡住了！咩咩咩 指着发光的石台说：「只要在金色光圈收缩进绿色圆环的瞬间点击共鸣 3 次，雾气就会散开！」'
-));
-const box = el('div', 'minigame-box');
-const statusLine = el('div', '');
-statusLine.style.fontSize = '13px';
-statusLine.style.color = '#d8f3dc';
-hitEl = el('b', '', '0');
-tryEl = el('b', '', '5');
-statusLine.append('共鸣进度：', hitEl, ' / 3 次   |   剩余尝试：', tryEl, ' 次');
-const arena = el('div', 'ring-arena');
-const targetRing = el('div', 'target-ring');
-pulseEl = el('div', 'pulse-ring');
-const tapCore = el('div', 'tap-core', '点击共鸣');
-arena.appendChild(targetRing);
-arena.appendChild(pulseEl);
-arena.appendChild(tapCore);
-arena.onclick = tapRing;
-fbEl = el('div', '', '看准光圈重合的瞬间点下去！');
-fbEl.style.fontSize = '13px';
-fbEl.style.minHeight = '20px';
-fbEl.style.color = '#ffd166';
-box.appendChild(statusLine);
-box.appendChild(arena);
-box.appendChild(fbEl);
-stage.appendChild(box);
-startRingLoop();
-}
-function startRingLoop() {
-hits = 0;
-tries = 5;
-ringRadius = 165;
-function loop() {
-ringRadius -= 1.65;
-if (ringRadius < 45) ringRadius = 165;
-if (pulseEl) {
-pulseEl.style.width = ringRadius + 'px';
-pulseEl.style.height = ringRadius + 'px';
-}
-ringAnimId = requestAnimationFrame(loop);
-}
-cancelAnimationFrame(ringAnimId);
-ringAnimId = requestAnimationFrame(loop);
-}
-function tapRing() {
-if (hits >= 3 || tries <= 0) return;
-if (ringRadius >= 66 && ringRadius <= 116) {
-hits++;
-playChime(523.25 + hits * 110, 'sine', 0.4);
-hitEl.textContent = hits;
-fbEl.style.color = '#80ed99';
-fbEl.textContent = '✨ 完美共鸣！清脆的琴声回荡在山谷！';
-ringRadius = 165;
-if (hits >= 3) {
-cancelAnimationFrame(ringAnimId);
-changeStat(10, 15, '完美唤醒树灵！元气 +10，灵感 +15');
-setTimeout(renderChapter3, 1100);
-}
-} else {
-tries--;
-tryEl.textContent = tries;
-changeStat(-10, 0, '节拍差了一点点，被调皮的雾气弹了一下（元气 -10）');
-fbEl.style.color = '#ff758f';
-fbEl.textContent = '💫 差一点点，深呼吸再试一次！';
-if (tries <= 0) {
-cancelAnimationFrame(ringAnimId);
-fbEl.style.color = '#ffd166';
-fbEl.textContent = '🐑 咩咩咩出手吹散了剩下的雾气，继续前进吧！';
-setTimeout(renderChapter3, 1300);
-}
-}
-}
-function renderChapter3() {
-setTheme('#2b2d42', '#4a4e69', '#6b705c');
-const hasBell = state.items.some(function(i) { return i.id === 'bell'; });
-stage.innerHTML = '';
-stage.appendChild(el('div', 'chapter-tag', '第三章 · 秘密树洞宝藏'));
-stage.appendChild(el('div', 'scene-art', '🐿️💎🎁'));
-stage.appendChild(el('h2', '', '遇见抱着松果的占卜刺猬'));
-stage.appendChild(el('div', 'story-text',
-'穿过木桥后，一只戴着小眼镜的刺猬先生拦住了你们：「嘿，旅人 Cara！我这里藏着一份森林祝福，只要你的灵感足够敏锐，就能打开它。」'
-));
-const choices = el('div', 'choices');
-choices.appendChild(makeChoiceBtn('✨ 闭上眼睛，凭直觉感应星光密码', '灵感检定（当前 ' + state.luck + '）', function() { resolveCh3('luck'); }, false));
-if (hasBell) {
-choices.appendChild(makeChoiceBtn('🎐 摇响背包里的「星光许愿风铃」', '道具专属通道 · 必成功', function() { resolveCh3('bell'); }, false));
-} else {
-choices.appendChild(makeChoiceBtn('🍪 和刺猬分享随身小零食交个朋友', '稳妥暖心路线', function() { resolveCh3('share'); }, false));
-}
-stage.appendChild(choices);
-}
-function resolveCh3(mode) {
-if (mode === 'bell') {
-changeStat(15, 20, '风铃发出治愈清音，刺猬开心献上最高祝福！');
-} else if (mode === 'luck') {
-if (state.luck >= 60) {
-changeStat(15, 15, '直觉大爆发！成功解开树洞秘密！');
-} else {
-changeStat(-10, 10, '猜错了一位密码，不过刺猬还是送了你一颗甜松果~');
-}
-} else {
-changeStat(10, 10, '刺猬开心地收下零食，指引了最近的捷径！');
-}
-setTimeout(renderEnding, 900);
-}
-function renderEnding() {
-setTheme('#3d2c4e', '#6d466b', '#b4656f');
-playChime(523.25);
-setTimeout(function() { playChime(659.25); }, 180);
-setTimeout(function() { playChime(783.99); }, 360);
-let medal = '';
-let endingDesc = '';
-if (state.hp >= 100 && state.luck >= 75) {
-medal = '👑 SSS 级 · 星光森林首席治愈官';
-endingDesc = '你不仅元气满满地走完了整片奇幻森林，还收集到了最璀璨的星光灵感！树屋里的所有小动物都为你点亮了灯笼。';
-} else if (state.route === 'tea') {
-medal = '🧋 SSR 级 · 暖心森林美食鉴赏家';
-endingDesc = '没有什么烦恼是一杯桂花奶茶和一场森林漫步解决不了的！咩咩咩已经在树屋里为你备好了全套甜品下午茶。';
-} else {
-medal = '🌟 SR 级 · 浪漫星夜追风旅人';
-endingDesc = '你一路伴着微风与风铃声抵达了终点，森林里的每一片树叶都记住了 Cara 温柔的脚步。';
-}
-stage.innerHTML = '';
-stage.appendChild(el('div', 'chapter-tag', '终章 · 星光树屋茶话会'));
-stage.appendChild(el('div', 'scene-art', '🏡🎂🎆'));
-stage.appendChild(el('h2', '', '抵达终点：专属你的疗愈时刻'));
-stage.appendChild(el('div', 'story-text',
-'推开树屋木门，暖黄色的灯光倾泻而出，咩咩咩 举起茶杯微笑道：\n「欢迎抵达终点，Cara！愿你在现实世界里的每一天，也像今晚的森林一样被温柔和好运包围 ✨」'
-));
-const card = el('div', 'medal-card');
-const sub = el('div', '', '已解锁专属冒险纪念勋章');
-sub.style.fontSize = '12px';
-sub.style.opacity = '0.85';
-const mTitle = el('div', 'medal-title', medal);
-const mDesc = el('div', '', endingDesc);
-mDesc.style.fontSize = '13.5px';
-mDesc.style.lineHeight = '1.6';
-mDesc.style.marginTop = '8px';
-const mStat = el('div', '', '最终元气：' + state.hp + '   |   最终灵感：' + state.luck);
-mStat.style.fontSize = '12px';
-mStat.style.marginTop = '10px';
-mStat.style.color = '#ffd166';
-card.appendChild(sub);
-card.appendChild(mTitle);
-card.appendChild(mDesc);
-card.appendChild(mStat);
-stage.appendChild(card);
-const choices = el('div', 'choices');
-choices.appendChild(makeChoiceBtn('🔄 再体验一次不同的森林路线', '', startGame, true));
-stage.appendChild(choices);
-}
-renderIntro();
-  </script>
+<script src="game.js"></script>
 </body>
 </html>
-
