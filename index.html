@@ -6,29 +6,20 @@
 <title>Cara 的星光森林奇幻物语 2.0</title>
 <style>
   :root {
-    --bg1: #0b1d26;
-    --bg2: #163840;
-    --bg3: #245550;
-    --gold: #ffd166;
-    --mint: #7ae582;
-    --pink: #ff8fa3;
-    --blue: #72efdd;
-    --glass: rgba(18, 38, 44, 0.62);
-    --border: rgba(255, 255, 255, 0.22);
+    --bg1: #0b1d26; --bg2: #163840; --bg3: #245550;
+    --gold: #ffd166; --mint: #7ae582; --pink: #ff8fa3; --blue: #72efdd;
+    --glass: rgba(18, 38, 44, 0.62); --border: rgba(255, 255, 255, 0.22);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    color: #f8f9fa;
-    min-height: 100vh;
+    color: #f8f9fa; min-height: 100vh;
     background: linear-gradient(170deg, var(--bg1), var(--bg2), var(--bg3));
     transition: background 1.8s ease;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     padding: 14px; overflow-x: hidden;
   }
   #bgCanvas { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
-
-  /* 顶部豪华 HUD 状态栏 */
   .hud {
     position: relative; z-index: 5; width: 100%; max-width: 580px;
     background: var(--glass); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
@@ -55,8 +46,6 @@
     color: #fff3b0; padding: 3px 9px; border-radius: 10px; cursor: pointer; transition: 0.2s;
   }
   .bag-item:hover { transform: translateY(-2px); background: rgba(255,209,102,0.32); }
-
-  /* 主舞台卡片 */
   .stage {
     position: relative; z-index: 5; width: 100%; max-width: 580px;
     background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
@@ -67,21 +56,11 @@
   @keyframes slideUp { from { opacity: 0; transform: translateY(18px) scale(0.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
   .shake { animation: shake 0.35s ease; }
-
   .tag-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-  .tag {
-    font-size: 12px; color: var(--gold); background: rgba(255,209,102,0.15);
-    padding: 4px 12px; border-radius: 20px; letter-spacing: 0.8px;
-  }
+  .tag { font-size: 12px; color: var(--gold); background: rgba(255,209,102,0.15); padding: 4px 12px; border-radius: 20px; }
   .npc-badge { font-size: 12px; color: var(--blue); opacity: 0.9; }
-
-  .art-box {
-    font-size: 56px; text-align: center; margin: 6px 0 12px;
-    filter: drop-shadow(0 0 20px rgba(255,220,130,0.55));
-    animation: bob 3.2s ease-in-out infinite;
-  }
+  .art-box { font-size: 56px; text-align: center; margin: 6px 0 12px; filter: drop-shadow(0 0 20px rgba(255,220,130,0.55)); animation: bob 3.2s ease-in-out infinite; }
   @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
-
   h1, h2 { font-size: 21px; margin-bottom: 10px; line-height: 1.35; }
   .dialogue {
     background: rgba(0,0,0,0.22); border-left: 3px solid var(--gold);
@@ -89,7 +68,6 @@
     font-size: 15px; line-height: 1.75; color: #e8f5e9; white-space: pre-line;
   }
   .speaker { font-weight: 700; color: var(--gold); margin-bottom: 4px; font-size: 13px; }
-
   .choices { display: flex; flex-direction: column; gap: 10px; }
   .btn {
     width: 100%; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.24);
@@ -98,7 +76,6 @@
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
   }
   .btn:hover:not(:disabled) { background: rgba(255,255,255,0.2); border-color: var(--gold); transform: translateX(4px); }
-  .btn:disabled { opacity: 0.45; cursor: not-allowed; }
   .btn-main {
     background: linear-gradient(135deg, #ffd166, #f4a261); color: #16302b;
     font-weight: 700; border: none; justify-content: center; text-align: center;
@@ -106,18 +83,11 @@
   }
   .btn-main:hover { transform: translateY(-2px); filter: brightness(1.06); }
   .badge { font-size: 11.5px; color: var(--gold); background: rgba(0,0,0,0.25); padding: 3px 8px; border-radius: 8px; flex-shrink: 0; }
-
-  /* 小游戏通用容器 */
   .mg-panel {
     background: rgba(8, 20, 26, 0.55); border: 1px solid rgba(255,255,255,0.18);
     border-radius: 18px; padding: 14px; text-align: center; margin-bottom: 12px;
   }
-  #catchCanvas {
-    width: 100%; height: 240px; background: radial-gradient(circle at top, #1b3b4b, #0c1c24);
-    border-radius: 14px; display: block; touch-action: none; cursor: ew-resize;
-  }
-
-  /* 蘑菇音符记忆矩阵 */
+  #catchCanvas { width: 100%; height: 240px; background: radial-gradient(circle at top, #1b3b4b, #0c1c24); border-radius: 14px; display: block; touch-action: none; cursor: ew-resize; }
   .pad-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; max-width: 260px; margin: 14px auto; }
   .music-pad {
     height: 82px; border-radius: 18px; border: 2px solid rgba(255,255,255,0.25);
@@ -125,8 +95,6 @@
     cursor: pointer; transition: all 0.18s; background: rgba(255,255,255,0.08);
   }
   .music-pad.lit { transform: scale(1.06); background: rgba(255, 209, 102, 0.55); border-color: #fff; box-shadow: 0 0 24px var(--gold); }
-
-  /* 星图连线网格 */
   .star-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 280px; margin: 14px auto; }
   .star-node {
     height: 72px; border-radius: 50%; border: 2px dashed rgba(114, 239, 221, 0.45);
@@ -134,23 +102,11 @@
     cursor: pointer; transition: 0.25s; background: rgba(255,255,255,0.05);
   }
   .star-node.active { border-style: solid; border-color: var(--gold); background: rgba(255,209,102,0.3); box-shadow: 0 0 18px var(--gold); }
-
-  /* 图鉴弹窗 */
-  .modal {
-    position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.7);
-    backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px;
-  }
-  .modal-card {
-    background: #142f36; border: 1px solid var(--gold); border-radius: 22px;
-    padding: 22px; max-width: 440px; width: 100%;
-  }
+  .modal { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.7); backdrop-filter: blur(8px); display: none; align-items: center; justify-content: center; padding: 16px; }
+  .modal-card { background: #142f36; border: 1px solid var(--gold); border-radius: 22px; padding: 22px; max-width: 440px; width: 100%; }
   .dex-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 14px 0; }
-  .dex-cell {
-    background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15);
-    border-radius: 14px; padding: 10px; text-align: center; font-size: 13px;
-  }
+  .dex-cell { background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 10px; text-align: center; font-size: 13px; }
   .dex-cell.unlocked { border-color: var(--mint); background: rgba(122,229,130,0.12); }
-
   .toast {
     position: fixed; top: 88px; left: 50%; transform: translateX(-50%); z-index: 99;
     background: rgba(15, 35, 40, 0.95); border: 1px solid var(--gold); color: var(--gold);
@@ -158,16 +114,13 @@
     pointer-events: none; animation: toastAnim 1.8s forwards;
   }
   @keyframes toastAnim {
-    0% { opacity: 0; transform: translate(-50%, 10px); }
-    18% { opacity: 1; transform: translate(-50%, 0); }
-    82% { opacity: 1; transform: translate(-50%, -6px); }
-    100% { opacity: 0; transform: translate(-50%, -18px); }
+    0% { opacity: 0; transform: translate(-50%, 10px); } 18% { opacity: 1; transform: translate(-50%, 0); }
+    82% { opacity: 1; transform: translate(-50%, -6px); } 100% { opacity: 0; transform: translate(-50%, -18px); }
   }
 </style>
 </head>
 <body>
 <canvas id="bgCanvas"></canvas>
-
 <div class="hud" id="hud">
   <div class="hud-top">
     <div class="bars">
@@ -182,9 +135,7 @@
   </div>
   <div class="bag-row" id="bagRow"></div>
 </div>
-
 <div class="stage" id="stage"></div>
-
 <div class="modal" id="dexModal">
   <div class="modal-card">
     <h3 style="color:var(--gold);text-align:center;">📖 星光森林生灵收集图鉴</h3>
@@ -192,7 +143,10 @@
     <button class="btn btn-main" id="closeDexBtn">合上图鉴</button>
   </div>
 </div>
-
-<script src="game.js"></script>
+<script>
+const s = document.createElement('script');
+s.src = './game.js?v=' + Date.now();
+document.body.appendChild(s);
+</script>
 </body>
 </html>
