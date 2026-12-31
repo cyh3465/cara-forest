@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Cara 的星光森林奇幻物语</title>
+<style>
+  :root {
+    --bg-top: #0f292e;
+    --bg-mid: #1a4341;
+    --bg-bot: #27594b;
+    --card-bg: rgba(255, 255, 255, 0.11);
+    --card-border: rgba(255, 255, 255, 0.25);
+    --accent: #ffd166;
+    --mint: #80ed99;
+    --coral: #ff758f;
+    --text-main: #f8f9fa;
+    --text-sub: #d8f3dc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--text-main);
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--bg-top), var(--bg-mid), var(--bg-bot));
+    transition: background 1.5s ease;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  #forestCanvas {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* 顶部常驻状态栏 HUD */
+  .hud {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 540px;
+    background: rgba(15, 35, 34, 0.65);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--card-border);
+    border-radius: 18px;
+    padding: 12px 16px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+  }
+
+  .stats { display: flex; gap: 14px; align-items: center; font-size: 14px; font-weight: 600; }
+  .stat-pill {
+    background: rgba(255,255,255,0.1);
+    padding: 5px 11px;
+    border-radius: 20px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.2s;
+  }
+  .hp-val { color: var(--mint); }
+  .luck-val { color: var(--accent); }
+
+  .inventory { display: flex; gap: 6px; align-items: center; }
+  .item-slot {
+    font-size: 12px;
+    background: rgba(255, 209, 102, 0.18);
+    border: 1px solid rgba(255, 209, 102, 0.45);
+    color: #fff3b0;
+    padding: 4px 9px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .item-slot:hover { transform: translateY(-2px); background: rgba(255, 209, 102, 0.3); }
+
+  .sound-btn {
+    background: none; border: 1px solid var(--card-border); color: var(--text-main);
+    border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 14px;
+  }
+
+  /* 主游戏玻璃拟态舞台卡片 */
+  .stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 540px;
+    background: var(--card-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--card-border);
+    border-radius: 24px;
+    padding: 26px 22px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.3);
+    animation: fadeIn 0.6s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-7px); }
+    75% { transform: translateX(7px); }
+  }
+  .shake { animation: shake 0.35s ease; }
+
+  .chapter-tag {
+    display: inline-block;
+    font-size: 12px;
+    letter-spacing: 1px;
+    color: var(--accent);
+    background: rgba(255, 209, 102, 0.15);
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+
+  .scene-art {
+    font-size: 54px;
+    text-align: center;
+    margin: 8px 0 14px;
+    filter: drop-shadow(0 0 16px rgba(255, 230, 150, 0.5));
+    animation: float 3.5s ease-in-out infinite;
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  h1, h2 { font-size: 22px; margin-bottom: 12px; line-height: 1.4; }
+  .story-text {
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: var(--text-sub);
+    margin-bottom: 22px;
+    min-height: 75px;
+  }
+
+  .choices { display: flex; flex-direction: column; gap: 11px; }
+  .btn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    color: #fff;
+    padding: 14px 18px;
+    border-radius: 16px;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .btn:hover {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: var(--accent);
+    transform: translateX(4px);
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd166, #f4a261);
+    color: #1d352e;
+    font-weight: 700;
+    border: none;
+    justify-content: center;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(255, 209, 102, 0.35);
+  }
+  .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.05); }
+
+  .hint-badge { font-size: 12px; opacity: 0.85; color: var(--accent); }
+
+  /* 节奏光圈互动小游戏区域 */
+  .minigame-box {
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 18px;
+    padding: 20px;
+    text-align: center;
+    margin-bottom: 16px;
+  }
+  .ring-arena {
+    position: relative;
+    width: 170px;
+    height: 170px;
+    margin: 12px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+  .target-ring {
+    position: absolute;
+    width: 90px;
+    height: 90px;
+    border: 4px solid var(--mint);
+    border-radius: 50%;
+    box-shadow: 0 0 18px var(--mint);
+  }
+  .pulse-ring {
+    position: absolute;
+    width: 160px;
+    height: 160px;
+    border: 3px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .tap-core {
+    width: 64px; height: 64px;
+    background: radial-gradient(circle, #ffd166, #f4a261);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: #1b3a34; font-weight: 700; font-size: 13px;
+    box-shadow: 0 0 20px rgba(255,209,102,0.6);
+  }
+
+  /* 飘字特效 */
+  .float-toast {
+    position: fixed;
+    top: 75px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99;
+    background: rgba(20, 45, 42, 0.92);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 600;
+    pointer-events: none;
+    animation: popUp 1.8s forwards;
+  }
+  @keyframes popUp {
+    0% { opacity: 0; transform: translate(-50%, 10px); }
+    20% { opacity: 1; transform: translate(-50%, 0); }
+    80% { opacity: 1; transform: translate(-50%, -8px); }
+    100% { opacity: 0; transform: translate(-50%, -20px); }
+  }
+
+  /* 结局勋章卡片 */
+  .medal-card {
+    background: linear-gradient(145deg, rgba(255,209,102,0.22), rgba(128,237,153,0.15));
+    border: 1px solid rgba(255,209,102,0.55);
+    border-radius: 18px;
+    padding: 18px;
+    text-align: center;
+    margin: 14px 0 20px;
+  }
+  .medal-title { font-size: 20px; font-weight: 700; color: var(--accent); margin: 6px 0; }
+</style>
+</head>
+<body>
+
+<canvas id="forestCanvas"></canvas>
+
+<!-- 顶部冒险状态栏 -->
+<div class="hud" id="hudBar" style="display:none;">
+  <div class="stats">
+    <div class="stat-pill">🌿 元气 <span class="hp-val" id="hpText">100</span></div>
+    <div class="stat-pill">✨ 灵感 <span class="luck-val" id="luckText">50</span></div>
+  </div>
+  <div class="inventory" id="inventoryBox"></div>
+  <button class="sound-btn" id="soundToggle" title="音效开关">🔊</button>
+</div>
+
+<!-- 主互动舞台 -->
+<div class="stage" id="gameStage"></div>
+
+<script>
+// ================= 1. 治愈森林粒子与萤火虫背景 =================
+const canvas = document.getElementById('forestCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+let pointer = { x: -999, y: -999 };
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+window.addEventListener('resize', resize);
+resize();
+
+for (let i = 0; i < 45; i++) {
+  particles.push({
+    x: Math.random() * canvas.width,
+    y: Math.random() * canvas.height,
+    r: Math.random() * 2.6 + 1,
+    vx: (Math.random() - 0.5) * 0.4,
+    vy: -Math.random() * 0.5 - 0.15,
+    alpha: Math.random(),
+    phase: Math.random() * Math.PI * 2
+  });
+}
+
+window.addEventListener('mousemove', e => { pointer.x = e.clientX; pointer.y = e.clientY; });
+window.addEventListener('touchmove', e => {
+  if (e.touches[0]) { pointer.x = e.touches[0].clientX; pointer.y = e.touches[0].clientY; }
+});
+
+function animateForest() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.phase += 0.03;
+    if (p.y < -10) p.y = canvas.height + 10;
+    if (p.x < -10) p.x = canvas.width + 10;
+    if (p.x > canvas.width + 10) p.x = -10;
+
+    // 鼠标/指尖靠近时产生微弱引力光晕
+    const dx = pointer.x - p.x;
+    const dy = pointer.y - p.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist < 120) {
+      p.x += dx * 0.012;
+      p.y += dy * 0.012;
+    }
+
+    const glow = (Math.sin(p.phase) + 1) * 0.4 + 0.2;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(255, 232, 145, ${glow})`;
+    ctx.shadowBlur = 12;
+    ctx.shadowColor = '#ffd166';
+    ctx.fill();
+  });
+  requestAnimationFrame(animateForest);
+}
+animateForest();
+
+// ================= 2. 治愈风铃与八音盒合成音效 =================
+let soundOn = true;
+const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+document.getElementById('soundToggle').onclick = () => {
+  soundOn = !soundOn;
+  document.getElementById('soundToggle').textContent = soundOn ? '🔊' : '🔇';
+};
+
+function playChime(freq = 523.25, type = 'sine', duration = 0.45) {
+  if (!soundOn) return;
+  if (audioCtx.state === 'suspended') audioCtx.resume();
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start();
+osc.stop(audioCtx.currentTime + duration);
+}
+// ================= 3. 游戏核心状态与工具函数 =================
+let state = {
+hp: 100,
+luck: 50,
+items: [],
+route: ''
+};
+const stage = document.getElementById('gameStage');
+const hudBar = document.getElementById('hudBar');
+function showToast(msg) {
+const div = document.createElement('div');
+div.className = 'float-toast';
+div.textContent = msg;
+document.body.appendChild(div);
+setTimeout(() => div.remove(), 1800);
+}
+function updateHUD() {
+document.getElementById('hpText').textContent = state.hp;
+document.getElementById('luckText').textContent = state.luck;
+const invBox = document.getElementById('inventoryBox');
+invBox.innerHTML = '';
+if (state.items.length === 0) {
+invBox.innerHTML = '🎒 空背包';
+} else {
+state.items.forEach((item, idx) => {
+const tag = document.createElement('span');
+tag.className = 'item-slot';
+tag.textContent = item.icon + ' ' + item.name;
+tag.title = item.desc + '（点击使用）';
+tag.onclick = () => useItem(idx);
+invBox.appendChild(tag);
+});
+}
+}
+function changeStat(hpDelta, luckDelta, toastText) {
+state.hp = Math.max(0, Math.min(120, state.hp + hpDelta));
+state.luck = Math.max(0, state.luck + luckDelta);
+updateHUD();
+if (toastText) showToast(toastText);
+if (hpDelta < 0) {
+stage.classList.remove('shake');
+void stage.offsetWidth;
+stage.classList.add('shake');
+playChime(220, 'triangle', 0.35);
+} else if (hpDelta > 0 || luckDelta > 0) {
+playChime(659.25, 'sine', 0.4);
+}
+}
+function addItem(item) {
+state.items.push(item);
+updateHUD();
+showToast(获得道具：${item.icon} ${item.name});
+playChime(783.99, 'sine', 0.5);
+}
+function useItem(idx) {
+const item = state.items[idx];
+if (item.id === 'tea') {
+state.items.splice(idx, 1);
+changeStat(25, 5, '喝下暖心桂花奶茶，元气 +25！');
+} else {
+showToast(${item.icon} ${item.name}：${item.desc});
+}
+}
+function setTheme(top, mid, bot) {
+document.documentElement.style.setProperty('--bg-top', top);
+document.documentElement.style.setProperty('--bg-mid', mid);
+document.documentElement.style.setProperty('--bg-bot', bot);
+}
+// ================= 4. 章节剧本与真实互动玩法 =================
+function renderIntro() {
+hudBar.style.display = 'none';
+setTheme('#0f292e', '#1a4341', '#27594b');
+stage.innerHTML = `
+✨ 定制治愈互动奇幻冒险
+🦌🌲✨
+Cara 的星光森林奇幻物语
+黄昏时分，一只背着邮差包的小白鹿停在窗前，递给 Cara 一封散发着青草香的信件——
+
+
+「森林深处的星光树屋正准备举办一场只属于你的疗愈茶话会，向导 咩咩咩 已在林间小径等候。带上你的好心情，出发吧！」
+🌟 推开木门，踏入星光森林
+
+`;
+}
+function startGame() {
+playChime(523.25);
+state = { hp: 100, luck: 50, items: [], route: '' };
+hudBar.style.display = 'flex';
+updateHUD();
+renderChapter1();
+}
+// 第一章：林间分岔路与初始道具
+function renderChapter1() {
+setTheme('#133133', '#1f4e48', '#2d6a58');
+stage.innerHTML = `
+第一章 · 萤火虫分岔小径
+🍄🏮🌿
+森林入口的温柔微风
+刚走进森林，向导 咩咩咩 摇着小铃铛迎了上来：「欢迎来到星光森林，Cara！前面有两条通往树屋的小路，你想先去哪边逛逛？」
+🍵 飘着甜香的「松鼠烘焙屋」
+获得补给道具
+
+
+🔭 挂满风铃的「树梢观星台」
+灵感大幅提升
+
+
+`;
+}
+function chooseCh1(type) {
+state.route = type;
+if (type === 'tea') {
+addItem({ id: 'tea', icon: '🧋', name: '桂花暖心奶茶', desc: '可随时点击恢复 25 点元气' });
+changeStat(0, 10, '店长送了你一杯温热的桂花奶茶！');
+} else {
+addItem({ id: 'bell', icon: '🎐', name: '星光许愿风铃', desc: '关键时刻能带来好运加持' });
+changeStat(0, 25, '听着风铃声，灵感 +25！');
+}
+setTimeout(renderChapter2, 600);
+}
+// 第二章：真实互动小游戏——唤醒沉睡的树灵（节奏光圈判定）
+function renderChapter2() {
+setTheme('#1b264f', '#274690', '#3066be');
+stage.innerHTML = `
+第二章 · 互动节奏考验
+🦉🎶🌙
+唤醒迷雾溪谷的树灵
+通往树屋的木桥被软绵绵的云朵雾气挡住了！咩咩咩 指着发光的石台说：「只要在金色光圈收缩进绿色圆环的瞬间点击共鸣 3 次，雾气就会散开！」
+共鸣进度：0 / 3 次  |  剩余尝试：5 次
+
+
+
+
+点击共鸣
+
+看准光圈重合的瞬间点下去！
+
+`;
+startRingLoop();
+}
+let ringAnimId = null;
+let ringRadius = 160;
+let hits = 0;
+let tries = 5;
+function startRingLoop() {
+hits = 0;
+tries = 5;
+ringRadius = 165;
+const pulseEl = document.getElementById('pulseRing');
+function loop() {
+ringRadius -= 1.65; // 舒缓治愈的节奏速度
+if (ringRadius < 45) ringRadius = 165;
+if (pulseEl) {
+pulseEl.style.width = ringRadius + 'px';
+pulseEl.style.height = ringRadius + 'px';
+}
+ringAnimId = requestAnimationFrame(loop);
+}
+cancelAnimationFrame(ringAnimId);
+ringAnimId = requestAnimationFrame(loop);
+}
+function tapRing() {
+if (hits >= 3 || tries <= 0) return;
+const fb = document.getElementById('ringFeedback');
+// 目标绿圈直径为 90px，允许 66~116px 宽容区间
+if (ringRadius >= 66 && ringRadius <= 116) {
+hits++;
+playChime(523.25 + hits * 110, 'sine', 0.4);
+document.getElementById('hitCount').textContent = hits;
+fb.innerHTML = <span style="color:#80ed99;">✨ 完美共鸣！清脆的琴声回荡在山谷！</span>;
+ringRadius = 165;
+if (hits >= 3) {
+cancelAnimationFrame(ringAnimId);
+changeStat(10, 15, '完美唤醒树灵！元气 +10，灵感 +15');
+setTimeout(renderChapter3, 1100);
+}
+} else {
+tries--;
+document.getElementById('tryLeft').textContent = tries;
+changeStat(-10, 0, '节拍差了一点点，被调皮的雾气弹了一下（元气 -10）');
+fb.innerHTML = <span style="color:#ff758f;">💫 差一点点，深呼吸再试一次！</span>;
+if (tries <= 0) {
+cancelAnimationFrame(ringAnimId);
+fb.innerHTML = <span style="color:#ffd166;">🐑 咩咩咩出手吹散了剩下的雾气，继续前进吧！</span>;
+setTimeout(renderChapter3, 1300);
+}
+}
+}
+// 第三章：森林奇遇与属性检定
+function renderChapter3() {
+setTheme('#2b2d42', '#4a4e69', '#6b705c');
+const hasBell = state.items.some(i => i.id === 'bell');
+stage.innerHTML = `
+第三章 · 秘密树洞宝藏
+🐿️💎🎁
+遇见抱着松果的占卜刺猬
+穿过木桥后，一只戴着小眼镜的刺猬先生拦住了你们：「嘿，旅人 Cara！我这里藏着一份森林祝福，只要你的灵感足够敏锐，就能打开它。」
+✨ 闭上眼睛，凭直觉感应星光密码
+灵感检定（当前 ${state.luck}）
+
+${hasBell ?  <button class="btn" onclick="resolveCh3('bell')"> <span>🎐 摇响背包里的「星光许愿风铃」</span> <span class="hint-badge">道具专属通道 · 必成功</span> </button> :  <button class="btn" onclick="resolveCh3('share')"> <span>🍪 和刺猬分享随身小零食交个朋友</span> <span class="hint-badge">稳妥暖心路线</span> </button>}
+
+`;
+}
+function resolveCh3(mode) {
+if (mode === 'bell') {
+changeStat(15, 20, '风铃发出治愈清音，刺猬开心献上最高祝福！');
+} else if (mode === 'luck') {
+if (state.luck >= 60) {
+changeStat(15, 15, '直觉大爆发！成功解开树洞秘密！');
+} else {
+changeStat(-10, 10, '猜错了一位密码，不过刺猬还是送了你一颗甜松果~');
+}
+} else {
+changeStat(10, 10, '刺猬开心地收下零食，指引了最近的捷径！');
+}
+setTimeout(renderEnding, 900);
+}
+// 第四章：多结局星光树屋茶话会与全息勋章
+function renderEnding() {
+setTheme('#3d2c4e', '#6d466b', '#b4656f');
+playChime(523.25); setTimeout(() => playChime(659.25), 180); setTimeout(() => playChime(783.99), 360);
+let medal = '';
+let endingDesc = '';
+if (state.hp >= 100 && state.luck >= 75) {
+medal = '👑 SSS 级 · 星光森林首席治愈官';
+endingDesc = '你不仅元气满满地走完了整片奇幻森林，还收集到了最璀璨的星光灵感！树屋里的所有小动物都为你点亮了灯笼。';
+} else if (state.route === 'tea') {
+medal = '🧋 SSR 级 · 暖心森林美食鉴赏家';
+endingDesc = '没有什么烦恼是一杯桂花奶茶和一场森林漫步解决不了的！咩咩咩已经在树屋里为你备好了全套甜品下午茶。';
+} else {
+medal = '🌟 SR 级 · 浪漫星夜追风旅人';
+endingDesc = '你一路伴着微风与风铃声抵达了终点，森林里的每一片树叶都记住了 Cara 温柔的脚步。';
+}
+stage.innerHTML = `
+终章 · 星光树屋茶话会
+🏡🎂🎆
+抵达终点：专属你的疗愈时刻
+推开树屋木门，暖黄色的灯光倾泻而出，咩咩咩 举起茶杯微笑道：
+
+「欢迎抵达终点，Cara！愿你在现实世界里的每一天，也像今晚的森林一样被温柔和好运包围 ✨」
+已解锁专属冒险纪念勋章
+${medal}
+${endingDesc}
+
+最终元气：${state.hp}  |  最终灵感：${state.luck}
+
+
+
+🔄 再体验一次不同的森林路线
+
+`;
+}
+// 启动首页
+renderIntro();
