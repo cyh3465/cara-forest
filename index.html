@@ -41,7 +41,6 @@
     pointer-events: none;
   }
 
-  /* 顶部常驻状态栏 HUD */
   .hud {
     position: relative;
     z-index: 2;
@@ -70,7 +69,6 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    transition: transform 0.2s;
   }
   .hp-val { color: var(--mint); }
   .luck-val { color: var(--accent); }
@@ -93,7 +91,6 @@
     border-radius: 50%; width: 32px; height: 32px; cursor: pointer; font-size: 14px;
   }
 
-  /* 主游戏玻璃拟态舞台卡片 */
   .stage {
     position: relative;
     z-index: 2;
@@ -150,7 +147,6 @@
     line-height: 1.75;
     color: var(--text-sub);
     margin-bottom: 22px;
-    min-height: 75px;
   }
 
   .choices { display: flex; flex-direction: column; gap: 11px; }
@@ -167,6 +163,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
+    width: 100%;
   }
   .btn:hover {
     background: rgba(255, 255, 255, 0.22);
@@ -184,9 +181,8 @@
   }
   .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.05); }
 
-  .hint-badge { font-size: 12px; opacity: 0.85; color: var(--accent); }
+  .hint-badge { font-size: 12px; opacity: 0.85; color: var(--accent); margin-left: 8px; flex-shrink: 0; }
 
-  /* 节奏光圈互动小游戏区域 */
   .minigame-box {
     background: rgba(0, 0, 0, 0.25);
     border-radius: 18px;
@@ -229,7 +225,6 @@
     box-shadow: 0 0 20px rgba(255,209,102,0.6);
   }
 
-  /* 飘字特效 */
   .float-toast {
     position: fixed;
     top: 75px;
@@ -253,7 +248,6 @@
     100% { opacity: 0; transform: translate(-50%, -20px); }
   }
 
-  /* 结局勋章卡片 */
   .medal-card {
     background: linear-gradient(145deg, rgba(255,209,102,0.22), rgba(128,237,153,0.15));
     border: 1px solid rgba(255,209,102,0.55);
@@ -269,7 +263,6 @@
 
 <canvas id="forestCanvas"></canvas>
 
-<!-- 顶部冒险状态栏 -->
 <div class="hud" id="hudBar" style="display:none;">
   <div class="stats">
     <div class="stat-pill">🌿 元气 <span class="hp-val" id="hpText">100</span></div>
@@ -279,11 +272,9 @@
   <button class="sound-btn" id="soundToggle" title="音效开关">🔊</button>
 </div>
 
-<!-- 主互动舞台 -->
 <div class="stage" id="gameStage"></div>
 
 <script>
-// ================= 1. 治愈森林粒子与萤火虫背景 =================
 const canvas = document.getElementById('forestCanvas');
 const ctx = canvas.getContext('2d');
 let particles = [];
@@ -303,7 +294,6 @@ for (let i = 0; i < 45; i++) {
     r: Math.random() * 2.6 + 1,
     vx: (Math.random() - 0.5) * 0.4,
     vy: -Math.random() * 0.5 - 0.15,
-    alpha: Math.random(),
     phase: Math.random() * Math.PI * 2
   });
 }
@@ -323,7 +313,6 @@ function animateForest() {
     if (p.x < -10) p.x = canvas.width + 10;
     if (p.x > canvas.width + 10) p.x = -10;
 
-    // 鼠标/指尖靠近时产生微弱引力光晕
     const dx = pointer.x - p.x;
     const dy = pointer.y - p.y;
     const dist = Math.hypot(dx, dy);
@@ -344,9 +333,9 @@ function animateForest() {
 }
 animateForest();
 
-// ================= 2. 治愈风铃与八音盒合成音效 =================
 let soundOn = true;
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+const audioCtx = AudioCtx ? new AudioCtx() : null;
 
 document.getElementById('soundToggle').onclick = () => {
   soundOn = !soundOn;
@@ -354,26 +343,21 @@ document.getElementById('soundToggle').onclick = () => {
 };
 
 function playChime(freq = 523.25, type = 'sine', duration = 0.45) {
-  if (!soundOn) return;
+  if (!soundOn || !audioCtx) return;
   if (audioCtx.state === 'suspended') audioCtx.resume();
   const osc = audioCtx.createOscillator();
   const gain = audioCtx.createGain();
   osc.type = type;
   osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
-gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
-osc.connect(gain);
-gain.connect(audioCtx.destination);
-osc.start();
-osc.stop(audioCtx.currentTime + duration);
+  gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + duration);
 }
-// ================= 3. 游戏核心状态与工具函数 =================
-let state = {
-hp: 100,
-luck: 50,
-items: [],
-route: ''
-};
+
+let state = { hp: 100, luck: 50, items: [], route: '' };
 const stage = document.getElementById('gameStage');
 const hudBar = document.getElementById('hudBar');
 function showToast(msg) {
@@ -395,7 +379,6 @@ state.items.forEach((item, idx) => {
 const tag = document.createElement('span');
 tag.className = 'item-slot';
 tag.textContent = item.icon + ' ' + item.name;
-tag.title = item.desc + '（点击使用）';
 tag.onclick = () => useItem(idx);
 invBox.appendChild(tag);
 });
@@ -435,21 +418,10 @@ document.documentElement.style.setProperty('--bg-top', top);
 document.documentElement.style.setProperty('--bg-mid', mid);
 document.documentElement.style.setProperty('--bg-bot', bot);
 }
-// ================= 4. 章节剧本与真实互动玩法 =================
 function renderIntro() {
 hudBar.style.display = 'none';
 setTheme('#0f292e', '#1a4341', '#27594b');
-stage.innerHTML = `
-✨ 定制治愈互动奇幻冒险
-🦌🌲✨
-Cara 的星光森林奇幻物语
-黄昏时分，一只背着邮差包的小白鹿停在窗前，递给 Cara 一封散发着青草香的信件——
-
-
-「森林深处的星光树屋正准备举办一场只属于你的疗愈茶话会，向导 咩咩咩 已在林间小径等候。带上你的好心情，出发吧！」
-🌟 推开木门，踏入星光森林
-
-`;
+stage.innerHTML = <div class="chapter-tag">✨ 定制治愈互动奇幻冒险</div> <div class="scene-art">🦌🌲✨</div> <h1>Cara 的星光森林奇幻物语</h1> <div class="story-text"> 黄昏时分，一只背着邮差包的小白鹿停在窗前，递给 <b>Cara</b> 一封散发着青草香的信件——<br><br> 「森林深处的星光树屋正准备举办一场只属于你的疗愈茶话会，向导 <b>咩咩咩</b> 已在林间小径等候。带上你的好心情，出发吧！」 </div> <button class="btn btn-primary" onclick="startGame()">🌟 推开木门，踏入星光森林</button>;
 }
 function startGame() {
 playChime(523.25);
@@ -458,23 +430,9 @@ hudBar.style.display = 'flex';
 updateHUD();
 renderChapter1();
 }
-// 第一章：林间分岔路与初始道具
 function renderChapter1() {
 setTheme('#133133', '#1f4e48', '#2d6a58');
-stage.innerHTML = `
-第一章 · 萤火虫分岔小径
-🍄🏮🌿
-森林入口的温柔微风
-刚走进森林，向导 咩咩咩 摇着小铃铛迎了上来：「欢迎来到星光森林，Cara！前面有两条通往树屋的小路，你想先去哪边逛逛？」
-🍵 飘着甜香的「松鼠烘焙屋」
-获得补给道具
-
-
-🔭 挂满风铃的「树梢观星台」
-灵感大幅提升
-
-
-`;
+stage.innerHTML = <div class="chapter-tag">第一章 · 萤火虫分岔小径</div> <div class="scene-art">🍄🏮🌿</div> <h2>森林入口的温柔微风</h2> <div class="story-text"> 刚走进森林，向导 <b>咩咩咩</b> 摇着小铃铛迎了上来：「欢迎来到星光森林，Cara！前面有两条通往树屋的小路，你想先去哪边逛逛？」 </div> <div class="choices"> <button class="btn" onclick="chooseCh1('tea')"> <span>🍵 飘着甜香的「松鼠烘焙屋」</span> <span class="hint-badge">获得补给道具</span> </button> <button class="btn" onclick="chooseCh1('bell')"> <span>🔭 挂满风铃的「树梢观星台」</span> <span class="hint-badge">灵感大幅提升</span> </button> </div>;
 }
 function chooseCh1(type) {
 state.route = type;
@@ -487,24 +445,9 @@ changeStat(0, 25, '听着风铃声，灵感 +25！');
 }
 setTimeout(renderChapter2, 600);
 }
-// 第二章：真实互动小游戏——唤醒沉睡的树灵（节奏光圈判定）
 function renderChapter2() {
 setTheme('#1b264f', '#274690', '#3066be');
-stage.innerHTML = `
-第二章 · 互动节奏考验
-🦉🎶🌙
-唤醒迷雾溪谷的树灵
-通往树屋的木桥被软绵绵的云朵雾气挡住了！咩咩咩 指着发光的石台说：「只要在金色光圈收缩进绿色圆环的瞬间点击共鸣 3 次，雾气就会散开！」
-共鸣进度：0 / 3 次  |  剩余尝试：5 次
-
-
-
-
-点击共鸣
-
-看准光圈重合的瞬间点下去！
-
-`;
+stage.innerHTML = <div class="chapter-tag">第二章 · 互动节奏考验</div> <div class="scene-art">🦉🎶🌙</div> <h2>唤醒迷雾溪谷的树灵</h2> <div class="story-text"> 通往树屋的木桥被软绵绵的云朵雾气挡住了！<b>咩咩咩</b> 指着发光的石台说：「只要在金色光圈收缩进绿色圆环的瞬间点击共鸣 <b>3 次</b>，雾气就会散开！」 </div> <div class="minigame-box"> <div style="font-size:13px;color:#d8f3dc;">共鸣进度：<b id="hitCount">0</b> / 3 次 &nbsp;|&nbsp; 剩余尝试：<b id="tryLeft">5</b> 次</div> <div class="ring-arena" onclick="tapRing()"> <div class="target-ring"></div> <div class="pulse-ring" id="pulseRing"></div> <div class="tap-core">点击共鸣</div> </div> <div id="ringFeedback" style="font-size:13px;min-height:20px;color:#ffd166;">看准光圈重合的瞬间点下去！</div> </div>;
 startRingLoop();
 }
 let ringAnimId = null;
@@ -517,7 +460,7 @@ tries = 5;
 ringRadius = 165;
 const pulseEl = document.getElementById('pulseRing');
 function loop() {
-ringRadius -= 1.65; // 舒缓治愈的节奏速度
+ringRadius -= 1.65;
 if (ringRadius < 45) ringRadius = 165;
 if (pulseEl) {
 pulseEl.style.width = ringRadius + 'px';
@@ -531,7 +474,6 @@ ringAnimId = requestAnimationFrame(loop);
 function tapRing() {
 if (hits >= 3 || tries <= 0) return;
 const fb = document.getElementById('ringFeedback');
-// 目标绿圈直径为 90px，允许 66~116px 宽容区间
 if (ringRadius >= 66 && ringRadius <= 116) {
 hits++;
 playChime(523.25 + hits * 110, 'sine', 0.4);
@@ -555,21 +497,18 @@ setTimeout(renderChapter3, 1300);
 }
 }
 }
-// 第三章：森林奇遇与属性检定
 function renderChapter3() {
 setTheme('#2b2d42', '#4a4e69', '#6b705c');
 const hasBell = state.items.some(i => i.id === 'bell');
-stage.innerHTML = `
-第三章 · 秘密树洞宝藏
-🐿️💎🎁
-遇见抱着松果的占卜刺猬
-穿过木桥后，一只戴着小眼镜的刺猬先生拦住了你们：「嘿，旅人 Cara！我这里藏着一份森林祝福，只要你的灵感足够敏锐，就能打开它。」
-✨ 闭上眼睛，凭直觉感应星光密码
-灵感检定（当前 ${state.luck}）
+stage.innerHTML = <div class="chapter-tag">第三章 · 秘密树洞宝藏</div> <div class="scene-art">🐿️💎🎁</div> <h2>遇见抱着松果的占卜刺猬</h2> <div class="story-text"> 穿过木桥后，一只戴着小眼镜的刺猬先生拦住了你们：「嘿，旅人 <b>Cara</b>！我这里藏着一份森林祝福，只要你的灵感足够敏锐，就能打开它。」 </div> <div class="choices"> <button class="btn" onclick="resolveCh3('luck')"> <span>✨ 闭上眼睛，凭直觉感应星光密码</span> <span class="hint-badge">灵感检定（当前 ${state.luck}）</span> </button> ${hasBell ?
 
-${hasBell ?  <button class="btn" onclick="resolveCh3('bell')"> <span>🎐 摇响背包里的「星光许愿风铃」</span> <span class="hint-badge">道具专属通道 · 必成功</span> </button> :  <button class="btn" onclick="resolveCh3('share')"> <span>🍪 和刺猬分享随身小零食交个朋友</span> <span class="hint-badge">稳妥暖心路线</span> </button>}
+🎐 摇响背包里的「星光许愿风铃」
+道具专属通道 · 必成功
+:
 
-`;
+🍪 和刺猬分享随身小零食交个朋友
+稳妥暖心路线
+} </div> ;
 }
 function resolveCh3(mode) {
 if (mode === 'bell') {
@@ -585,7 +524,6 @@ changeStat(10, 10, '刺猬开心地收下零食，指引了最近的捷径！');
 }
 setTimeout(renderEnding, 900);
 }
-// 第四章：多结局星光树屋茶话会与全息勋章
 function renderEnding() {
 setTheme('#3d2c4e', '#6d466b', '#b4656f');
 playChime(523.25); setTimeout(() => playChime(659.25), 180); setTimeout(() => playChime(783.99), 360);
@@ -601,24 +539,7 @@ endingDesc = '没有什么烦恼是一杯桂花奶茶和一场森林漫步解决
 medal = '🌟 SR 级 · 浪漫星夜追风旅人';
 endingDesc = '你一路伴着微风与风铃声抵达了终点，森林里的每一片树叶都记住了 Cara 温柔的脚步。';
 }
-stage.innerHTML = `
-终章 · 星光树屋茶话会
-🏡🎂🎆
-抵达终点：专属你的疗愈时刻
-推开树屋木门，暖黄色的灯光倾泻而出，咩咩咩 举起茶杯微笑道：
-
-「欢迎抵达终点，Cara！愿你在现实世界里的每一天，也像今晚的森林一样被温柔和好运包围 ✨」
-已解锁专属冒险纪念勋章
-${medal}
-${endingDesc}
-
-最终元气：${state.hp}  |  最终灵感：${state.luck}
-
-
-
-🔄 再体验一次不同的森林路线
-
-`;
+stage.innerHTML = <div class="chapter-tag">终章 · 星光树屋茶话会</div> <div class="scene-art">🏡🎂🎆</div> <h2>抵达终点：专属你的疗愈时刻</h2> <div class="story-text"> 推开树屋木门，暖黄色的灯光倾泻而出，<b>咩咩咩</b> 举起茶杯微笑道：<br> 「欢迎抵达终点，<b>Cara</b>！愿你在现实世界里的每一天，也像今晚的森林一样被温柔和好运包围 ✨」 </div> <div class="medal-card"> <div style="font-size:12px;opacity:0.85;">已解锁专属冒险纪念勋章</div> <div class="medal-title">${medal}</div> <div style="font-size:13.5px;line-height:1.6;color:#f8f9fa;margin-top:8px;">${endingDesc}</div> <div style="font-size:12px;margin-top:10px;color:#ffd166;">最终元气：${state.hp} &nbsp;|&nbsp; 最终灵感：${state.luck}</div> </div> <button class="btn btn-primary" onclick="startGame()">🔄 再体验一次不同的森林路线</button>;
 }
-// 启动首页
 renderIntro();
+
