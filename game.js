@@ -1,8 +1,7 @@
-// ================= 1. 多层极光与点击星尘烟花 Canvas 背景 =================
+// ================= 1. 初始化全屏画布与治愈八音盒 BGM 系统 =================
 const bgCanvas = document.getElementById('bgCanvas');
 const bgCtx = bgCanvas.getContext('2d');
-let fireflies = [];
-let bursts = [];
+let fireflies = new Array();
 
 function resizeBg() {
   bgCanvas.width = window.innerWidth;
@@ -11,74 +10,38 @@ function resizeBg() {
 window.addEventListener('resize', resizeBg);
 resizeBg();
 
-for (let i = 0; i < 55; i++) {
+for (let i = 0; i < 40; i++) {
   fireflies.push({
     x: Math.random() * bgCanvas.width,
     y: Math.random() * bgCanvas.height,
-    r: Math.random() * 2.5 + 0.8,
-    vx: (Math.random() - 0.5) * 0.35,
-    vy: -Math.random() * 0.45 - 0.1,
-    phase: Math.random() * Math.PI * 2,
-    hue: Math.random() > 0.3 ? '255, 225, 130' : '122, 229, 130'
+    r: Math.random() * 2.2 + 0.8,
+    vx: (Math.random() - 0.5) * 0.3,
+    vy: -Math.random() * 0.35 - 0.1,
+    phase: Math.random() * Math.PI * 2
   });
 }
 
-window.addEventListener('pointerdown', function(e) {
-  for (let i = 0; i < 12; i++) {
-    let ang = (Math.PI * 2 / 12) * i;
-    let spd = Math.random() * 2.5 + 1;
-    bursts.push({
-      x: e.clientX, y: e.clientY,
-      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
-      life: 1
-    });
-  }
-});
-
-function drawBg() {
+function drawBgParticles() {
   bgCtx.clearRect(0, 0, bgCanvas.width, bgCanvas.height);
-
-  // 底部柔和剪影山丘层次
-  bgCtx.fillStyle = 'rgba(7, 19, 24, 0.42)';
-  bgCtx.beginPath();
-  bgCtx.moveTo(0, bgCanvas.height);
-  for (let x = 0; x <= bgCanvas.width; x += 40) {
-    let y = bgCanvas.height - 65 - Math.sin(x * 0.004) * 28 - Math.cos(x * 0.009) * 16;
-    bgCtx.lineTo(x, y);
-  }
-  bgCtx.lineTo(bgCanvas.width, bgCanvas.height);
-  bgCtx.fill();
-
-  // 萤火虫粒子
   for (let i = 0; i < fireflies.length; i++) {
     let f = fireflies[i];
     f.x += f.vx; f.y += f.vy; f.phase += 0.03;
     if (f.y < -10) f.y = bgCanvas.height + 10;
     if (f.x < -10) f.x = bgCanvas.width + 10;
     if (f.x > bgCanvas.width + 10) f.x = -10;
-    let a = (Math.sin(f.phase) + 1) * 0.38 + 0.15;
+    let a = (Math.sin(f.phase) + 1) * 0.35 + 0.12;
     bgCtx.beginPath();
     bgCtx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    bgCtx.fillStyle = 'rgba(' + f.hue + ',' + a + ')';
+    bgCtx.fillStyle = 'rgba(255, 228, 132, ' + a + ')';
     bgCtx.fill();
   }
-
-  // 点击星尘烟花
-  for (let i = bursts.length - 1; i >= 0; i--) {
-    let b = bursts[i];
-    b.x += b.vx; b.y += b.vy; b.life -= 0.035;
-    if (b.life <= 0) { bursts.splice(i, 1); continue; }
-    bgCtx.beginPath();
-    bgCtx.arc(b.x, b.y, 2.2 * b.life, 0, Math.PI * 2);
-    bgCtx.fillStyle = 'rgba(255, 209, 102, ' + b.life + ')';
-    bgCtx.fill();
-  }
-  requestAnimationFrame(drawBg);
+  requestAnimationFrame(drawBgParticles);
 }
-drawBg();
+drawBgParticles();
 
-// ================= 2. 治愈钢琴与风铃合成音效 =================
+// 治愈系八音盒循环背景音乐 (Web Audio API)
 let muted = false;
+let bgmTimer = null;
 const AudioCtx = window.AudioContext || window.webkitAudioContext;
 const actx = AudioCtx ? new AudioCtx() : null;
 
@@ -87,41 +50,158 @@ document.getElementById('muteBtn').onclick = function() {
   this.textContent = muted ? '🔇' : '🔊';
 };
 
-function tone(freq, type, dur) {
+function tone(freq, type, dur, vol) {
   if (muted || !actx) return;
   if (actx.state === 'suspended') actx.resume();
   const o = actx.createOscillator();
   const g = actx.createGain();
   o.type = type || 'sine';
-  o.frequency.setValueAtTime(freq || 523.25, actx.currentTime);
-  g.gain.setValueAtTime(0.13, actx.currentTime);
-  g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + (dur || 0.45));
+  o.frequency.setValueAtTime(freq, actx.currentTime);
+  g.gain.setValueAtTime(vol || 0.08, actx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.0008, actx.currentTime + (dur || 0.7));
   o.connect(g); g.connect(actx.destination);
-  o.start(); o.stop(actx.currentTime + (dur || 0.45));
+  o.start(); o.stop(actx.currentTime + (dur || 0.7));
 }
 
-function chord(freqs) {
-  freqs.forEach(function(f, idx) {
-    setTimeout(function() { tone(f, 'sine', 0.6); }, idx * 110);
-  });
+function startHealingBGM() {
+  if (bgmTimer) return;
+  // 治愈五声音阶八音盒旋律序列
+  const melody = new Array(
+    523.25, 659.25, 783.99, 659.25,
+    587.33, 783.99, 880.00, 783.99,
+    659.25, 523.25, 587.33, 659.25,
+    523.25, 392.00, 440.00, 523.25
+  );
+  let step = 0;
+  bgmTimer = setInterval(function() {
+    if (!muted) {
+      tone(melody.at(step % melody.length), 'sine', 0.85, 0.045);
+      if (step % 4 === 0) {
+        tone(melody.at(step % melody.length) * 0.5, 'sine', 1.2, 0.03);
+      }
+    }
+    step++;
+  }, 520);
 }
 
-// ================= 3. 游戏状态、背包与图鉴系统 =================
-const CREATURES = [
-  { id: 'deer', icon: '🦌', name: '引路小白鹿', desc: '背着星光邮差包的森林使者，只对温柔的人现身。' },
-  { id: 'squirrel', icon: '🐿️', name: '肉桂松鼠烘焙师', desc: '擅长用晨露和桂花烤出能让人瞬间开心的小点心。' },
-  { id: 'owl', icon: '🦉', name: '月光旋律猫头鹰', desc: '守护着迷雾溪谷的古老乐师，喜欢听合拍的琴声。' },
-  { id: 'fox', icon: '🦊', name: '星象占卜小狐狸', desc: '尾巴尖闪着极光，能看穿夜空星座背后的秘密。' }
-];
+// ================= 2. 地图关卡数据结构与图鉴配置 =================
+// 地图图块定义：0=草地空地, 1=治愈魔法松树(碰撞), 2=发光溪水(碰撞), 3=木桥通道, 4=传送门/终点树屋
+const MAPS = new Array(
+  {
+    name: '第一幕 · 萤火虫林间营地',
+    hint: '靠近【咩咩咩】或拾取星星，向右走过木桥前往烘焙庭院！',
+    bg: new Array('#0e292d', '#184240', '#23594f'),
+    playerStart: { x: 75, y: 180 },
+    grid: new Array(
+      new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1),
+      new Array(1,0,0,0,0,1,0,0,0,0,2,2,0,1),
+      new Array(1,0,0,0,0,0,0,0,0,0,2,2,0,1),
+      new Array(1,0,0,0,0,0,0,1,0,0,3,3,0,4),
+      new Array(1,0,0,1,0,0,0,0,0,0,3,3,0,4),
+      new Array(1,0,0,0,0,0,0,0,0,0,2,2,0,1),
+      new Array(1,0,0,0,1,0,0,0,0,0,2,2,0,1),
+      new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1)
+    ),
+    npcs: new Array(
+      { id: 'meimei', x: 175, y: 150, icon: '🐑', name: '咩咩咩', text: '欢迎来到星光森林，Cara！沿途收集发光的星光碎片，穿过东边的木桥就能到达烘焙庭院啦~' },
+      { id: 'deer', x: 295, y: 235, icon: '🦌', name: '小白鹿', text: '森林里的树和溪水都有结界保护，绕开它们走木桥就可以过去哦！' }
+    ),
+    stars: new Array(
+      { x: 145, y: 245, got: false },
+      { x: 265, y: 105, got: false },
+      { x: 455, y: 105, got: false }
+    ),
+    clouds: new Array()
+  },
+  {
+    name: '第二幕 · 肉桂松鼠烘焙庭院',
+    hint: '收集庭院里的 4 颗星光糖霜（避开打瞌睡乌云），前往右下角传送阵！',
+    bg: new Array('#241b35', '#3d2c54', '#5c416e'),
+    playerStart: { x: 65, y: 150 },
+    grid: new Array(
+      new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1),
+      new Array(1,0,0,0,1,0,0,0,0,1,0,0,0,1),
+      new Array(1,0,0,0,0,0,0,0,0,0,0,0,0,1),
+      new Array(1,0,0,0,0,1,0,0,0,0,0,0,0,1),
+      new Array(1,0,0,0,0,0,0,0,1,0,0,0,0,1),
+      new Array(1,0,1,0,0,0,0,0,0,0,0,0,0,4),
+      new Array(1,0,0,0,0,0,0,0,0,0,0,0,0,4),
+      new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1)
+    ),
+    npcs: new Array(
+      { id: 'squirrel', x: 155, y: 115, icon: '🐿️', name: '肉桂松鼠', text: 'Cara 来得正好！帮我把庭院里的星光糖霜都拾起来，就可以去山顶树屋开派对啦！' },
+      { id: 'owl', x: 350, y: 225, icon: '🦉', name: '猫头鹰乐师', text: '小心飘来飘去的打瞌睡乌云，碰到会掉一点点元气值哦~' }
+    ),
+    stars: new Array(
+      { x: 225, y: 95, got: false },
+      { x: 310, y: 150, got: false },
+      { x: 435, y: 105, got: false },
+      { x: 220, y: 245, got: false }
+    ),
+    clouds: new Array(
+      { x: 260, y: 120, vx: 0, vy: 1.3, min: 70, max: 250 },
+      { x: 395, y: 230, vx: 0, vy: -1.4, min: 70, max: 250 }
+    )
+  },
+  {
+    name: '第三幕 · 山顶极光星光树屋',
+    hint: '点亮最后 3 颗星灯，走进中央的星光树屋与大家会合吧！',
+    bg: new Array('#1d2440', '#383f6b', '#69588a'),
+    playerStart: { x: 75, y: 165 },
+    grid: new Array(
+      new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1),
+      new Array(1,0,0,0,0,0,0,0,0,0,0,0,0,1),
+      new Array(1,0,0,1,0,0,0,0,0,1,0,0,0,1),
+      new Array(1,0,0,0,0,0,0,0,0,0,0,4,4,1),
+      new Array(1,0,0,0,0,0,0,0,0,0,0,4,4,1),
+      new Array(1,0,0,1,0,0,0,0,0,1,0,0,0,1),
+      new Array(1,0,0,0,0,0,0,0,0,0,0,0,0,1),
+      new Array(1,1,1,1,1,1,1,1,1,1,1,1,1,1)
+    ),
+    npcs: new Array(
+      { id: 'fox', x: 235, y: 165, icon: '🦊', name: '占卜小狐狸', text: '极光已经为你点亮啦！集齐所有星星后，直接走进前方的星光树屋吧！' }
+    ),
+    stars: new Array(
+      { x: 185, y: 95, got: false },
+      { x: 185, y: 240, got: false },
+      { x: 345, y: 165, got: false }
+    ),
+    clouds: new Array()
+  }
+);
+
+const CREATURES = new Array(
+  { id: 'meimei', icon: '🐑', name: '向导 咩咩咩', desc: '星光森林的暖心向导，永远备着热腾腾的桂花茶。' },
+  { id: 'deer', icon: '🦌', name: '引路小白鹿', desc: '森林结界的守护者，只对温柔善良的旅人点头。' },
+  { id: 'squirrel', icon: '🐿️', name: '肉桂松鼠烘焙师', desc: '擅长用星光糖霜烤制让人瞬间元气满满的舒芙蕾。' },
+  { id: 'fox', icon: '🦊', name: '星象占卜小狐狸', desc: '山顶树屋的守望者，能召唤最绚烂的极光。' }
+);
 
 let G = {
   hp: 100,
-  luck: 50,
-  items: [],
-  dex: [],
-  visited: {},
-  logs: []
+  stars: 0,
+  mapIdx: 0,
+  dex: new Array(),
+  items: new Array(),
+  dialogText: '使用方向键 / WASD 或下方虚拟按键移动 Cara！',
+  dialogSpeaker: '✨ 冒险提示',
+  finished: false
 };
+
+// 治愈小角色 Cara 的物理与动画状态
+let player = {
+  x: 75, y: 180,
+  r: 13,
+  speed: 2.6,
+  dir: 'right',
+  walkTick: 0,
+  trail: new Array(),
+  invuln: 0
+};
+
+let keys = {};
+window.addEventListener('keydown', function(e) { keys[e.key.toLowerCase()] = true; });
+window.addEventListener('keyup', function(e) { keys[e.key.toLowerCase()] = false; });
 
 const stage = document.getElementById('stage');
 const hud = document.getElementById('hud');
@@ -139,71 +219,19 @@ function toast(msg) {
   setTimeout(function() { t.remove(); }, 1800);
 }
 
-function setBg(c1, c2, c3) {
-  document.documentElement.style.setProperty('--bg1', c1);
-  document.documentElement.style.setProperty('--bg2', c2);
-  document.documentElement.style.setProperty('--bg3', c3);
-}
-
-function unlockDex(id) {
-  if (G.dex.indexOf(id) === -1) {
-    G.dex.push(id);
-    const c = CREATURES.find(function(x) { return x.id === id; });
-    toast('📖 图鉴解锁：' + c.icon + ' ' + c.name);
-    chord([523.25, 659.25, 783.99]);
-    syncHUD();
-  }
-}
-
-function addItem(item) {
-  G.items.push(item);
-  toast('🎒 获得道具：' + item.icon + ' ' + item.name);
-  tone(783.99, 'sine', 0.45);
-  syncHUD();
-}
-
-function stat(dhp, dluck, msg) {
-  G.hp = Math.max(10, Math.min(130, G.hp + dhp));
-  G.luck = Math.max(0, G.luck + dluck);
-  if (msg) toast(msg);
-  if (dhp < 0) {
-    stage.classList.remove('shake');
-    void stage.offsetWidth;
-    stage.classList.add('shake');
-    tone(196, 'triangle', 0.35);
-  } else if (dhp > 0 || dluck > 0) {
-    tone(659.25, 'sine', 0.35);
-  }
-  syncHUD();
-}
-
 function syncHUD() {
   document.getElementById('hpVal').textContent = G.hp;
-  document.getElementById('luckVal').textContent = G.luck;
+  document.getElementById('luckVal').textContent = G.stars + ' 颗';
   document.getElementById('dexVal').textContent = G.dex.length + '/4';
   const bag = document.getElementById('bagRow');
   bag.innerHTML = '';
-  if (G.items.length === 0) {
-    const empty = el('span', '', '🎒 行囊空空（探索林间可收集道具）');
-    empty.style.fontSize = '12px'; empty.style.opacity = '0.6';
-    bag.appendChild(empty);
-  } else {
-    G.items.forEach(function(it, i) {
-      const b = el('span', 'bag-item', it.icon + ' ' + it.name);
-      b.onclick = function() {
-        if (it.usable) {
-          G.items.splice(i, 1);
-          stat(it.heal || 25, it.luck || 5, '使用了 ' + it.name + '，元气恢复！');
-        } else {
-          toast(it.icon + ' ' + it.name + '：' + it.desc);
-        }
-      };
-      bag.appendChild(b);
-    });
-  }
+  const hintSpan = el('span', '', '🎵 治愈八音盒 BGM 播放中 · 收集全图 10 颗星光通关');
+  hintSpan.style.fontSize = '12px';
+  hintSpan.style.color = '#d8f3dc';
+  bag.appendChild(hintSpan);
 }
 
-// 图鉴弹窗交互
+// 图鉴弹窗
 document.getElementById('openDexBtn').onclick = function() {
   const grid = document.getElementById('dexGrid');
   grid.innerHTML = '';
@@ -211,8 +239,8 @@ document.getElementById('openDexBtn').onclick = function() {
     const ok = G.dex.indexOf(c.id) !== -1;
     const cell = el('div', ok ? 'dex-cell unlocked' : 'dex-cell');
     cell.appendChild(el('div', '', ok ? c.icon : '❓')).style.fontSize = '28px';
-    cell.appendChild(el('div', '', ok ? c.name : '未结识的生灵')).style.fontWeight = '700';
-    const d = el('div', '', ok ? c.desc : '继续在森林探索即可遇见它');
+    cell.appendChild(el('div', '', ok ? c.name : '未结识的伙伴')).style.fontWeight = '700';
+    const d = el('div', '', ok ? c.desc : '在地图中走到它身边即可结识！');
     d.style.fontSize = '11.5px'; d.style.opacity = '0.8'; d.style.marginTop = '4px';
     cell.appendChild(d);
     grid.appendChild(cell);
@@ -223,352 +251,364 @@ document.getElementById('closeDexBtn').onclick = function() {
   document.getElementById('dexModal').style.display = 'none';
 };
 
-function makeBtn(text, badge, fn, primary) {
-  const b = el('button', primary ? 'btn btn-main' : 'btn');
-  if (primary) {
-    b.textContent = text;
-  } else {
-    b.appendChild(el('span', '', text));
-    if (badge) b.appendChild(el('span', 'badge', badge));
-  }
-  b.onclick = fn;
-  return b;
-}
-
-function makeDialogue(speaker, text) {
-  const box = el('div', 'dialogue');
-  if (speaker) box.appendChild(el('div', 'speaker', speaker));
-  box.appendChild(el('div', '', text));
-  return box;
-}
-
-// ================= 4. 六幕完整剧情 + 3 款真·互动小游戏 =================
-function renderTitle() {
+// ================= 3. 开始封面与实景地图渲染引擎 =================
+function renderIntro() {
   hud.style.display = 'none';
-  setBg('#0b1d26', '#163840', '#245550');
   stage.innerHTML = '';
   const tr = el('div', 'tag-row');
-  tr.appendChild(el('span', 'tag', '✨ 治愈系多分支互动奇幻 RPG'));
+  tr.appendChild(el('span', 'tag', '🎮 2D 治愈角色自由探索冒险'));
   tr.appendChild(el('span', 'npc-badge', '主角：Cara · 向导：咩咩咩'));
   stage.appendChild(tr);
 
-  stage.appendChild(el('div', 'art-box', '🦌🌲🏡✨'));
-  stage.appendChild(el('h1', '', 'Cara 的星光森林奇幻物语 2.0'));
-  stage.appendChild(makeDialogue('💌 来自森林深处的信笺',
-    '黄昏降临时，一只背着邮差包的小白鹿轻轻叩响了窗户。\n信封里飘出一缕桂花与青草的香气：\n\n「今晚星光森林将举办一年一度的极光茶话会！向导 咩咩咩 已经在林间营地准备好了热茶，但要抵达山顶树屋，需要 Cara 亲自收集三枚森林星徽——准备好开启这场温柔大冒险了吗？」'
+  stage.appendChild(el('div', 'art-box', '👧🦌🌲🏡✨'));
+  stage.appendChild(el('h1', '', 'Cara 的星光森林漫步物语'));
+
+  const box = el('div', 'dialogue');
+  box.appendChild(el('div', 'speaker', '🌿 玩法说明'));
+  box.appendChild(el('div', '',
+    '在这片会呼吸的星光森林里，你可以亲自操控可爱的 Q 版 Cara 自由走动：\n' +
+    '• 电脑端：按键盘【W A S D】或【上下左右方向键】移动\n' +
+    '• 手机端：按住屏幕下方的【虚拟方向按钮】走动\n' +
+    '• 走近森林小伙伴自动触发暖心对话，绕开树木与溪水，集齐全部 10 颗星光抵达山顶树屋！'
   ));
-  const c = el('div', 'choices');
-  c.appendChild(makeBtn('🌟 推开木门，踏入星光森林', '', startNewGame, true));
-  stage.appendChild(c);
+  stage.appendChild(box);
+
+  const btn = el('button', 'btn btn-main', '🌟 启动音乐，进入星光森林');
+  btn.onclick = startWorld;
+  stage.appendChild(btn);
 }
 
-function startNewGame() {
-  G = { hp: 100, luck: 50, items: [], dex: [], visited: {}, logs: [] };
+let gameLoopId = null;
+let worldCanvas = null;
+let wctx = null;
+let dialogSpeakerEl = null;
+let dialogTextEl = null;
+let mapTitleEl = null;
+
+function startWorld() {
+  startHealingBGM();
+  tone(523.25, 'sine', 0.4);
+  G = {
+    hp: 100, stars: 0, mapIdx: 0,
+    dex: new Array(), items: new Array(),
+    dialogSpeaker: '🐑 向导 咩咩咩',
+    dialogText: '哈喽 Cara！走过来和我打个招呼，然后去收集林间的星光吧~',
+    finished: false
+  };
+  // 重置所有地图星星状态
+  MAPS.forEach(function(m) {
+    m.stars.forEach(function(s) { s.got = false; });
+  });
+
   hud.style.display = 'flex';
-  unlockDex('deer');
   syncHUD();
-  renderHub();
+  buildWorldUI();
+  loadMap(0);
 }
 
-// 自由探索枢纽地图（可自选顺序探索 3 个区域，集齐星徽解锁终章）
-function renderHub() {
-  setBg('#102a33', '#1c464d', '#2b6763');
-  const doneCount = Object.keys(G.visited).length;
+function buildWorldUI() {
   stage.innerHTML = '';
-
   const tr = el('div', 'tag-row');
-  tr.appendChild(el('span', 'tag', '🗺️ 森林自由探索枢纽'));
-  tr.appendChild(el('span', 'npc-badge', '已收集星徽：' + doneCount + ' / 3'));
+  mapTitleEl = el('span', 'tag', MAPS.at(0).name);
+  tr.appendChild(mapTitleEl);
+  tr.appendChild(el('span', 'npc-badge', 'WASD / 方向键移动'));
   stage.appendChild(tr);
 
-  stage.appendChild(el('div', 'art-box', doneCount === 3 ? '🌈🏰✨' : '🧭🏮🌿'));
-  stage.appendChild(el('h2', '', doneCount === 3 ? '三枚星徽已集齐！树屋大门正在发光' : '咩咩咩的林间篝火营地'));
-
-  const msg = doneCount === 0
-    ? '咩咩咩 递给你一盏暖黄色的小提灯：「森林里有三个充满魔法的角落，Cara 可以按自己喜欢的顺序去探索，集齐三枚星徽就能开启山顶树屋的极光派对！」'
-    : doneCount < 3
-    ? '营地的篝火噼啪作响，咩咩咩 笑着给你添了杯热果茶：「太棒啦！我们已经拿到 ' + doneCount + ' 枚星徽，接下来想去哪边看看？」'
-    : '三枚星徽在 Cara 手心连成一道璀璨的星轨，通往山顶星光树屋的彩虹阶梯缓缓降落！';
-
-  stage.appendChild(makeDialogue('🐑 向导 咩咩咩', msg));
-
-  const c = el('div', 'choices');
-
-  if (!G.visited.bakery) {
-    c.appendChild(makeBtn('🧁 区域一：松鼠肉桂烘焙屋（小游戏：接住流星许愿瓶）', '获得治愈甜点', renderArea1Catch, false));
-  }
-  if (!G.visited.valley) {
-    c.appendChild(makeBtn('🍄 区域二：迷雾萤火虫溪谷（小游戏：森林蘑菇音符记忆）', '解锁猫头鹰乐师', renderArea2Melody, false));
-  }
-  if (!G.visited.library) {
-    c.appendChild(makeBtn('🔭 区域三：树梢星象占卜台（小游戏：点亮守护星座连线）', '解锁占卜小狐狸', renderArea3Constellation, false));
-  }
-  if (doneCount === 3) {
-    c.appendChild(makeBtn('🎆 登上彩虹阶梯，前往山顶星光树屋（终章）', '', renderFinale, true));
-  }
-  stage.appendChild(c);
+worldCanvas = el('canvas', '');
+worldCanvas.width = 532;
+worldCanvas.height = 304;
+worldCanvas.style.width = '100%';
+worldCanvas.style.height = 'auto';
+worldCanvas.style.borderRadius = '16px';
+worldCanvas.style.border = '1px solid rgba(255,255,255,0.22)';
+worldCanvas.style.background = '#133330';
+worldCanvas.style.display = 'block';
+worldCanvas.style.marginBottom = '10px';
+wctx = worldCanvas.getContext('2d');
+stage.appendChild(worldCanvas);
+// 实时对话气泡栏
+const dBox = el('div', 'dialogue');
+dBox.style.marginBottom = '10px';
+dBox.style.padding = '10px 12px';
+dialogSpeakerEl = el('div', 'speaker', G.dialogSpeaker);
+dialogTextEl = el('div', '', G.dialogText);
+dialogTextEl.style.fontSize = '13.5px';
+dBox.appendChild(dialogSpeakerEl);
+dBox.appendChild(dialogTextEl);
+stage.appendChild(dBox);
+// 手机与鼠标通用虚拟方向控制器
+const padWrap = el('div', '');
+padWrap.style.display = 'grid';
+padWrap.style.gridTemplateColumns = 'repeat(3, 56px)';
+padWrap.style.gap = '6px';
+padWrap.style.justifyContent = 'center';
+function makeDirBtn(label, keyName) {
+const b = el('button', 'btn', label);
+b.style.padding = '10px 0';
+b.style.justifyContent = 'center';
+b.style.fontWeight = '700';
+b.onpointerdown = function(e) { e.preventDefault(); keys[keyName] = true; };
+b.onpointerup = function(e) { e.preventDefault(); keys[keyName] = false; };
+b.onpointerleave = function() { keys[keyName] = false; };
+return b;
 }
-
-// ================= 小游戏 1：接住流星许愿瓶（Canvas 实时物理接物） =================
-function renderArea1Catch() {
-  setBg('#2b1e34', '#4a2c40', '#734b5e');
-  stage.innerHTML = '';
-  const tr = el('div', 'tag-row');
-  tr.appendChild(el('span', 'tag', '🧁 区域一 · 松鼠烘焙屋'));
-tr.appendChild(el('span', 'npc-badge', '互动挑战 1/3'));
-stage.appendChild(tr);
-stage.appendChild(el('h2', '', '收集制作舒芙蕾的星光糖霜'));
-stage.appendChild(makeDialogue('🐿️ 肉桂松鼠烘焙师',
-'「哎呀！刚从夜空采下来的星光糖霜瓶洒出来啦！Cara 快帮我端着魔法烘焙篮接住 8 颗金星星（小心别接到灰色的打瞌睡乌云哦）！」'
-));
-const panel = el('div', 'mg-panel');
-const info = el('div', '', '左右滑动屏幕或移动鼠标控制篮子 · 目标：接住 8 颗星星');
-info.style.fontSize = '12.5px'; info.style.color = '#ffd166'; info.style.marginBottom = '8px';
-const cv = el('canvas', '');
-cv.id = 'catchCanvas';
-panel.appendChild(info);
-panel.appendChild(cv);
-stage.appendChild(panel);
-setTimeout(function() { startCatchGame(cv, info); }, 50);
+padWrap.appendChild(el('div', ''));
+padWrap.appendChild(makeDirBtn('▲', 'arrowup'));
+padWrap.appendChild(el('div', ''));
+padWrap.appendChild(makeDirBtn('◀', 'arrowleft'));
+padWrap.appendChild(makeDirBtn('▼', 'arrowdown'));
+padWrap.appendChild(makeDirBtn('▶', 'arrowright'));
+stage.appendChild(padWrap);
+cancelAnimationFrame(gameLoopId);
+gameLoopId = requestAnimationFrame(worldTick);
 }
-function startCatchGame(cv, infoEl) {
-const c = cv.getContext('2d');
-cv.width = cv.offsetWidth || 480;
-cv.height = 240;
-let basketX = cv.width / 2;
-let score = 0;
-let drops = [];
-let frame = 0;
-let running = true;
-function moveHandler(clientX) {
-const rect = cv.getBoundingClientRect();
-basketX = Math.max(30, Math.min(cv.width - 30, clientX - rect.left));
+function loadMap(idx) {
+G.mapIdx = idx;
+const m = MAPS.at(idx);
+document.documentElement.style.setProperty('--bg1', m.bg.at(0));
+document.documentElement.style.setProperty('--bg2', m.bg.at(1));
+document.documentElement.style.setProperty('--bg3', m.bg.at(2));
+if (mapTitleEl) mapTitleEl.textContent = m.name;
+player.x = m.playerStart.x;
+player.y = m.playerStart.y;
+player.trail = new Array();
+setDialog('🗺️ 抵达新区域', m.hint);
 }
-cv.addEventListener('mousemove', function(e) { moveHandler(e.clientX); });
-cv.addEventListener('touchmove', function(e) {
-e.preventDefault();
-if (e.touches[0]) moveHandler(e.touches[0].clientX);
-}, { passive: false });
-function loop() {
-if (!running) return;
-frame++;
-c.clearRect(0, 0, cv.width, cv.height);
-if (frame % 28 === 0) {
-drops.push({
-x: Math.random() * (cv.width - 40) + 20,
-y: -15,
-vy: Math.random() * 1.8 + 2.2,
-bad: Math.random() < 0.25
-});
+function setDialog(speaker, text) {
+if (G.dialogText === text) return;
+G.dialogSpeaker = speaker;
+G.dialogText = text;
+if (dialogSpeakerEl) dialogSpeakerEl.textContent = speaker;
+if (dialogTextEl) dialogTextEl.textContent = text;
 }
-// 绘制魔法篮子
-c.font = '32px sans-serif';
-c.textAlign = 'center';
-c.fillText('🧺', basketX, cv.height - 14);
-for (let i = drops.length - 1; i >= 0; i--) {
-let d = drops[i];
-d.y += d.vy;
-c.font = '24px sans-serif';
-c.fillText(d.bad ? '☁️' : '⭐', d.x, d.y);
-if (Math.abs(d.x - basketX) < 34 && Math.abs(d.y - (cv.height - 24)) < 24) {
-drops.splice(i, 1);
-if (d.bad) {
-tone(200, 'triangle', 0.25);
-score = Math.max(0, score - 1);
-infoEl.textContent = '接到打瞌睡乌云啦！当前星霜：' + score + ' / 8';
+// 网格碰撞检测（38x38 像素一格，14列 x 8行 = 532 x 304）
+const TILE = 38;
+function isBlocked(nx, ny) {
+const m = MAPS.at(G.mapIdx);
+const r = player.r - 3;
+const checkPts = new Array(
+{ x: nx - r, y: ny - r },
+{ x: nx + r, y: ny - r },
+{ x: nx - r, y: ny + r },
+{ x: nx + r, y: ny + r }
+);
+for (let i = 0; i < checkPts.length; i++) {
+const col = Math.floor(checkPts.at(i).x / TILE);
+const row = Math.floor(checkPts.at(i).y / TILE);
+if (row < 0 || row >= 8 || col < 0 || col >= 14) return true;
+const cell = m.grid.at(row).at(col);
+if (cell === 1 || cell === 2) return true; // 树和溪水不可穿过
+}
+return false;
+}
+function worldTick() {
+if (G.finished) return;
+const m = MAPS.at(G.mapIdx);
+// 1. 角色移动与真实碰撞检测
+let dx = 0;
+let dy = 0;
+if (keys['w'] || keys['arrowup']) { dy -= player.speed; }
+if (keys['s'] || keys['arrowdown']) { dy += player.speed; }
+if (keys['a'] || keys['arrowleft']) { dx -= player.speed; player.dir = 'left'; }
+if (keys['d'] || keys['arrowright']) { dx += player.speed; player.dir = 'right'; }
+if (dx !== 0 && dy !== 0) {
+dx *= 0.707;
+dy *= 0.707;
+}
+let moved = false;
+if (dx !== 0 && !isBlocked(player.x + dx, player.y)) {
+player.x += dx;
+moved = true;
+}
+if (dy !== 0 && !isBlocked(player.x, player.y + dy)) {
+player.y += dy;
+moved = true;
+}
+if (moved) {
+player.walkTick += 0.22;
+if (Math.random() < 0.35) {
+player.trail.push({ x: player.x, y: player.y + 10, life: 1 });
+}
 } else {
-tone(587.33 + score * 40, 'sine', 0.25);
-score++;
-infoEl.textContent = '✨ 接住星光糖霜！当前进度：' + score + ' / 8';
-if (score >= 8) {
-running = false;
-G.visited.bakery = true;
-unlockDex('squirrel');
-addItem({ icon: '🧁', name: '星光桂花舒芙蕾', desc: '点击食用恢复 30 点元气', usable: true, heal: 30, luck: 10 });
-stat(10, 15, '烘焙大成功！获得第一枚【甜心星徽】！');
-setTimeout(renderHub, 1100);
+player.walkTick = 0;
+}
+if (player.invuln > 0) player.invuln--;
+// 2. 乌云巡逻与碰撞扣血
+m.clouds.forEach(function(cl) {
+cl.y += cl.vy;
+if (cl.y < cl.min || cl.y > cl.max) cl.vy *= -1;
+if (Math.hypot(player.x - cl.x, player.y - cl.y) < 24 && player.invuln === 0) {
+player.invuln = 55;
+G.hp = Math.max(10, G.hp - 10);
+syncHUD();
+tone(196, 'triangle', 0.3, 0.12);
+toast('☁️ 撞到打瞌睡乌云，元气 -10！');
+}
+});
+// 3. 拾取星光碎片
+m.stars.forEach(function(st) {
+if (!st.got && Math.hypot(player.x - st.x, player.y - st.y) < 24) {
+st.got = true;
+G.stars++;
+G.hp = Math.min(120, G.hp + 5);
+syncHUD();
+tone(783.99, 'sine', 0.35, 0.12);
+toast('✨ 收集到星光碎片！（总计 ' + G.stars + ' / 10 颗）');
+}
+});
+// 4. 靠近 NPC 触发对话与图鉴解锁
+m.npcs.forEach(function(npc) {
+if (Math.hypot(player.x - npc.x, player.y - npc.y) < 34) {
+setDialog(npc.icon + ' ' + npc.name, npc.text);
+if (G.dex.indexOf(npc.id) === -1) {
+G.dex.push(npc.id);
+syncHUD();
+toast('📖 结识新伙伴：' + npc.icon + ' ' + npc.name);
+}
+}
+});
+// 5. 检测传送门与最终树屋通关
+const pCol = Math.floor(player.x / TILE);
+const pRow = Math.floor(player.y / TILE);
+if (m.grid.at(pRow) && m.grid.at(pRow).at(pCol) === 4) {
+if (G.mapIdx < MAPS.length - 1) {
+tone(659.25, 'sine', 0.4, 0.12);
+toast('🌈 穿过魔法光门，前往下一片森林！');
+loadMap(G.mapIdx + 1);
+} else {
+renderEndingScreen();
 return;
 }
 }
-} else if (d.y > cv.height + 20) {
-drops.splice(i, 1);
+// 6. 绘制地图、NPC 与治愈小主角 Cara
+renderWorldCanvas(m);
+gameLoopId = requestAnimationFrame(worldTick);
+}
+function renderWorldCanvas(m) {
+wctx.clearRect(0, 0, 532, 304);
+// 绘制地形网格
+for (let r = 0; r < 8; r++) {
+for (let c = 0; c < 14; c++) {
+const cell = m.grid.at(r).at(c);
+const x = c * TILE;
+const y = r * TILE;
+// 柔和草地底纹
+wctx.fillStyle = (r + c) % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.06)';
+wctx.fillRect(x, y, TILE, TILE);
+if (cell === 1) {
+// 治愈Q版魔法松树
+wctx.font = '26px sans-serif';
+wctx.textAlign = 'center';
+wctx.textBaseline = 'middle';
+wctx.fillText('🌲', x + TILE / 2, y + TILE / 2);
+} else if (cell === 2) {
+// 发光荧光溪水
+wctx.fillStyle = 'rgba(114, 239, 221, 0.28)';
+wctx.fillRect(x, y, TILE, TILE);
+} else if (cell === 3) {
+// 温暖木桥
+wctx.fillStyle = '#a47148';
+wctx.fillRect(x, y + 4, TILE, TILE - 8);
+} else if (cell === 4) {
+// 传送光门或终章树屋
+wctx.font = '28px sans-serif';
+wctx.textAlign = 'center';
+wctx.textBaseline = 'middle';
+wctx.fillText(G.mapIdx === 2 ? '🏡' : '🌀', x + TILE / 2, y + TILE / 2);
 }
 }
-requestAnimationFrame(loop);
 }
-loop();
+// 绘制脚印星尘拖尾
+for (let i = player.trail.length - 1; i >= 0; i--) {
+let tr = player.trail.at(i);
+tr.life -= 0.03;
+if (tr.life <= 0) { player.trail.splice(i, 1); continue; }
+wctx.beginPath();
+wctx.arc(tr.x, tr.y, 3 * tr.life, 0, Math.PI * 2);
+wctx.fillStyle = 'rgba(255, 209, 102, ' + (tr.life * 0.7) + ')';
+wctx.fill();
 }
-// ================= 小游戏 2：森林蘑菇音符记忆协奏曲 =================
-function renderArea2Melody() {
-setBg('#102542', '#1b3b6f', '#215273');
-stage.innerHTML = '';
-const tr = el('div', 'tag-row');
-tr.appendChild(el('span', 'tag', '🍄 区域二 · 迷雾萤火虫溪谷'));
-tr.appendChild(el('span', 'npc-badge', '互动挑战 2/3'));
-stage.appendChild(tr);
-stage.appendChild(el('h2', '', '与月光猫头鹰的森林合奏'));
-stage.appendChild(makeDialogue('🦉 月光旋律猫头鹰',
-'「咕咕~ 想要穿过迷雾溪谷，只需要记住发光蘑菇亮起的顺序，跟着弹奏出两段森林小调就可以啦！仔细看它们闪烁的节奏哦~」'
-));
-const panel = el('div', 'mg-panel');
-const status = el('div', '', '准备聆听第 1 段旋律...');
-status.style.fontSize = '13.5px'; status.style.color = '#72efdd';
-const grid = el('div', 'pad-grid');
-const padData = [
-{ icon: '🍄', name: 'Do', freq: 523.25 },
-{ icon: '🌸', name: 'Mi', freq: 659.25 },
-{ icon: '🍀', name: 'Sol', freq: 783.99 },
-{ icon: '🔔', name: 'La', freq: 880.00 }
-];
-const padEls = [];
-let seq = [];
-let userIdx = 0;
-let round = 1;
-let locked = true;
-padData.forEach(function(p, idx) {
-const cell = el('div', 'music-pad');
-cell.appendChild(el('div', '', p.icon));
-const lbl = el('div', '', p.name);
-lbl.style.fontSize = '12px'; lbl.style.opacity = '0.8';
-cell.appendChild(lbl);
-cell.onclick = function() {
-if (locked) return;
-flashPad(idx);
-if (idx === seq[userIdx]) {
-userIdx++;
-if (userIdx === seq.length) {
-locked = true;
-if (round === 1) {
-round = 2;
-status.textContent = '✨ 第一段完美合奏！准备聆听第 2 段（4 个音符）...';
-setTimeout(function() { playRound(4); }, 1000);
-} else {
-status.textContent = '🎶 森林竖琴共鸣成功！迷雾散开啦！';
-G.visited.valley = true;
-unlockDex('owl');
-addItem({ icon: '🎵', name: '月光八音盒碎片', desc: '蕴含治愈旋律的纪念物', usable: false });
-stat(10, 20, '合奏满分！获得第二枚【旋律星徽】！');
-setTimeout(renderHub, 1100);
-}
-}
-} else {
-locked = true;
-status.textContent = '💫 音符按错了一点点，猫头鹰再为你演示一遍~';
-tone(220, 'triangle', 0.3);
-setTimeout(function() { playSequence(); }, 1000);
-}
-};
-grid.appendChild(cell);
-padEls.push(cell);
+// 绘制可收集的星光碎片
+const pulse = Math.sin(Date.now() * 0.006) * 3;
+m.stars.forEach(function(st) {
+if (st.got) return;
+wctx.font = '22px sans-serif';
+wctx.textAlign = 'center';
+wctx.textBaseline = 'middle';
+wctx.fillText('⭐', st.x, st.y + pulse);
 });
-function flashPad(i) {
-padEls[i].classList.add('lit');
-tone(padData[i].freq, 'sine', 0.4);
-setTimeout(function() { padEls[i].classList.remove('lit'); }, 320);
-}
-function playSequence() {
-locked = true;
-userIdx = 0;
-seq.forEach(function(padIdx, step) {
-setTimeout(function() {
-flashPad(padIdx);
-if (step === seq.length - 1) {
-setTimeout(function() {
-locked = false;
-status.textContent = '轮到 Cara 啦！请按刚才的顺序点击蘑菇（' + seq.length + ' 个音符）';
-}, 420);
-}
-}, (step + 1) * 620);
+// 绘制 NPC 小伙伴
+m.npcs.forEach(function(npc) {
+wctx.font = '26px sans-serif';
+wctx.textAlign = 'center';
+wctx.textBaseline = 'middle';
+wctx.fillText(npc.icon, npc.x, npc.y);
+wctx.font = '10px sans-serif';
+wctx.fillStyle = '#ffd166';
+wctx.fillText(npc.name, npc.x, npc.y - 19);
 });
-}
-function playRound(len) {
-seq = [];
-for (let k = 0; k < len; k++) seq.push(Math.floor(Math.random() * 4));
-playSequence();
-}
-panel.appendChild(status);
-panel.appendChild(grid);
-stage.appendChild(panel);
-setTimeout(function() { playRound(3); }, 600);
-}
-// ================= 小游戏 3：点亮守护星座连线 =================
-function renderArea3Constellation() {
-setBg('#1f1d36', '#3f3351', '#6b496e');
-stage.innerHTML = '';
-const tr = el('div', 'tag-row');
-tr.appendChild(el('span', 'tag', '🔭 区域三 · 树梢星象占卜台'));
-tr.appendChild(el('span', 'npc-badge', '互动挑战 3/3'));
-stage.appendChild(tr);
-stage.appendChild(el('h2', '', '按星轨序号点亮「守护小鹿座」'));
-stage.appendChild(makeDialogue('🦊 星象占卜小狐狸',
-'「今晚的极光被云层遮住了一角，只要 Cara 按照从小到大的星光数字顺序（1 → 2 → 3 → 4 → 5 → 6）依次点亮星盘上的六颗主星，就能唤醒极光啦！」'
-));
-const panel = el('div', 'mg-panel');
-const tip = el('div', '', '请按顺序点击数字 1 到 6 的星辰节点');
-tip.style.fontSize = '13px'; tip.style.color = '#ffd166';
-const grid = el('div', 'star-grid');
-let nums = new Array(1, 2, 3, 4, 5, 6);
-// 打乱顺序
-for (let i = nums.length - 1; i > 0; i--) {
-let j = Math.floor(Math.random() * (i + 1));
-let tmp = nums[i]; nums[i] = nums[j]; nums[j] = tmp;
-}
-let expect = 1;
-nums.forEach(function(n) {
-const node = el('div', 'star-node', '✦ ' + n);
-node.onclick = function() {
-if (node.classList.contains('active')) return;
-if (n === expect) {
-node.classList.add('active');
-tone(440 + expect * 65, 'sine', 0.35);
-expect++;
-tip.textContent = expect <= 6 ? '很棒！下一颗请点亮：✦ ' + expect : '🌌 守护星座已全部连成星轨！';
-if (expect > 6) {
-G.visited.library = true;
-unlockDex('fox');
-addItem({ icon: '🔮', name: '极光许愿水晶', desc: '凝聚了整片夜空星辉的护身符', usable: false });
-stat(15, 25, '星轨点亮成功！获得第三枚【星象星徽】！');
-setTimeout(renderHub, 1100);
-}
-} else {
-tone(210, 'triangle', 0.25);
-tip.textContent = '哎呀，现在应该先找数字 ✦ ' + expect + ' 哦！';
-}
-};
-grid.appendChild(node);
+// 绘制巡逻乌云
+m.clouds.forEach(function(cl) {
+wctx.font = '26px sans-serif';
+wctx.textAlign = 'center';
+wctx.textBaseline = 'middle';
+wctx.fillText('☁️', cl.x, cl.y);
 });
-panel.appendChild(tip);
-panel.appendChild(grid);
-stage.appendChild(panel);
+// 绘制主角：治愈系 Q 版小鹿角少女 Cara（走路 Q 弹上下晃动）
+const bounce = Math.abs(Math.sin(player.walkTick)) * 4;
+wctx.save();
+if (player.invuln > 0 && Math.floor(player.invuln / 5) % 2 === 0) {
+wctx.globalAlpha = 0.45;
 }
-// ================= 终章：山顶星光树屋极光派对 & 专属疗愈手账 =================
-function renderFinale() {
-setBg('#2b193d', '#5c3366', '#9e5a63');
-chord([523.25, 659.25, 783.99, 1046.5]);
+// 脚底小影子
+wctx.beginPath();
+wctx.ellipse(player.x, player.y + 13, 10, 4, 0, 0, Math.PI * 2);
+wctx.fillStyle = 'rgba(0,0,0,0.35)';
+wctx.fill();
+// 小角色身体与头饰
+wctx.font = '28px sans-serif';
+wctx.textAlign = 'center';
+wctx.textBaseline = 'middle';
+wctx.fillText('👧', player.x, player.y - bounce);
+// 头顶名牌
+wctx.font = 'bold 11px sans-serif';
+wctx.fillStyle = '#80ed99';
+wctx.fillText('Cara', player.x, player.y - 21 - bounce);
+wctx.restore();
+}
+// ================= 4. 终章树屋极光派对结算 =================
+function renderEndingScreen() {
+G.finished = true;
+cancelAnimationFrame(gameLoopId);
+tone(523.25, 'sine', 0.6, 0.1);
+setTimeout(function() { tone(659.25, 'sine', 0.6, 0.1); }, 140);
+setTimeout(function() { tone(783.99, 'sine', 0.8, 0.1); }, 280);
 stage.innerHTML = '';
 const tr = el('div', 'tag-row');
 tr.appendChild(el('span', 'tag', '🎆 终章 · 山顶星光树屋极光派对'));
-tr.appendChild(el('span', 'npc-badge', '全图鉴达成：' + G.dex.length + '/4'));
+tr.appendChild(el('span', 'npc-badge', '收集星光：' + G.stars + ' / 10 颗'));
 stage.appendChild(tr);
-stage.appendChild(el('div', 'art-box', '🏰🌌🎂🦊🦉🐿️🦌'));
+stage.appendChild(el('div', 'art-box', '🏡🌌🎂👧🐑🦌🐿️🦊'));
 stage.appendChild(el('h2', '', '欢迎抵达极光树屋，Cara！'));
-stage.appendChild(makeDialogue('🐑 向导 咩咩咩 & 森林全体小伙伴',
-'推开挂满星灯的树屋大门，肉桂松鼠端出刚烤好的舒芙蕾，月光猫头鹰拨响了琴弦，占卜小狐狸在窗外点亮了一整片绚烂的绿色极光！\n\n「谢谢你陪我们走过这趟奇幻旅程，Cara！愿这片森林里的微风、甜点和星光，能变成你现实生活里随时可以支取的好心情与温柔力量 ✨」'
+const box = el('div', 'dialogue');
+box.appendChild(el('div', 'speaker', '🐑 咩咩咩 & 森林全体小伙伴'));
+box.appendChild(el('div', '',
+'Cara 穿过三片奇幻林地，终于推开了山顶星光树屋的大门！\n' +
+'松鼠端出了刚烤好的星光舒芙蕾，小狐狸在窗外点亮了绚烂的极光，大家围在一起为你唱起了治愈的八音盒歌谣：\n\n' +
+'「愿现实世界里的 Cara，也像今晚在星光森林里一样，自由自在、永远元气满满、被温柔与好运包围 ✨」'
 ));
+stage.appendChild(box);
 const card = el('div', 'mg-panel');
 card.style.borderColor = '#ffd166';
-const title = el('div', '', '👑 专属称号：星光森林首席治愈冒险家');
+const title = el('div', '', G.stars >= 10 ? '👑 完美全收集：星光森林大冒险家' : '🌟 通关纪念：星光森林温柔旅人');
 title.style.fontSize = '18px'; title.style.fontWeight = '700'; title.style.color = '#ffd166';
-const stats = el('div', '', '最终元气：' + G.hp + '   |   最终灵感：' + G.luck + '   |   解锁生灵：' + G.dex.length + ' 只');
-stats.style.fontSize = '13px'; stats.style.marginTop = '8px'; stats.style.color = '#7ae582';
-const note = el('div', '', '📸 记得截个图发给 咩咩咩，领取你的今日份好心情认证哦~');
-note.style.fontSize = '12.5px'; note.style.marginTop = '10px'; note.style.opacity = '0.85';
+const info = el('div', '', '最终元气：' + G.hp + '   |   收集星光：' + G.stars + ' / 10 颗   |   结识伙伴：' + G.dex.length + ' / 4 位');
+info.style.fontSize = '13px'; info.style.marginTop = '8px'; info.style.color = '#7ae582';
 card.appendChild(title);
-card.appendChild(stats);
-card.appendChild(note);
+card.appendChild(info);
 stage.appendChild(card);
-const c = el('div', 'choices');
-c.appendChild(makeBtn('🔄 重新开启一趟星光森林之旅', '', renderTitle, true));
-stage.appendChild(c);
+const btn = el('button', 'btn btn-main', '🔄 再漫步一次星光森林');
+btn.onclick = startWorld;
+stage.appendChild(btn);
 }
-renderTitle();
+renderIntro();
