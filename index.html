@@ -147,6 +147,7 @@
     line-height: 1.75;
     color: var(--text-sub);
     margin-bottom: 22px;
+    white-space: pre-line;
   }
 
   .choices { display: flex; flex-direction: column; gap: 11px; }
@@ -181,14 +182,14 @@
   }
   .btn-primary:hover { transform: translateY(-2px); filter: brightness(1.05); }
 
-  .hint-badge { font-size: 12px; opacity: 0.85; color: var(--accent); margin-left: 8px; flex-shrink: 0; }
+  .hint-badge { font-size: 12px; opacity: 0.9; color: var(--accent); margin-left: 8px; flex-shrink: 0; }
 
   .minigame-box {
     background: rgba(0, 0, 0, 0.25);
     border-radius: 18px;
     padding: 20px;
     text-align: center;
-    margin-bottom: 16px;
+    margin-bottom: 10px;
   }
   .ring-arena {
     position: relative;
@@ -277,7 +278,7 @@
 <script>
 const canvas = document.getElementById('forestCanvas');
 const ctx = canvas.getContext('2d');
-let particles = [];
+let particles = new Array();
 let pointer = { x: -999, y: -999 };
 
 function resize() {
@@ -354,7 +355,7 @@ function playChime(freq, type, duration) {
   osc.type = type;
   osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
   gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
 osc.connect(gain);
 gain.connect(audioCtx.destination);
 osc.start();
@@ -363,10 +364,27 @@ osc.stop(audioCtx.currentTime + duration);
 let state = { hp: 100, luck: 50, items: new Array(), route: '' };
 const stage = document.getElementById('gameStage');
 const hudBar = document.getElementById('hudBar');
+function el(tag, className, text) {
+const node = document.createElement(tag);
+if (className) node.className = className;
+if (text !== undefined) node.textContent = text;
+return node;
+}
+function makeChoiceBtn(label, badgeText, onClick, isPrimary) {
+const btn = el('button', isPrimary ? 'btn btn-primary' : 'btn');
+if (isPrimary) {
+btn.textContent = label;
+} else {
+const left = el('span', '', label);
+const right = el('span', 'hint-badge', badgeText);
+btn.appendChild(left);
+btn.appendChild(right);
+}
+btn.onclick = onClick;
+return btn;
+}
 function showToast(msg) {
-const div = document.createElement('div');
-div.className = 'float-toast';
-div.textContent = msg;
+const div = el('div', 'float-toast', msg);
 document.body.appendChild(div);
 setTimeout(function() { div.remove(); }, 1800);
 }
@@ -376,12 +394,13 @@ document.getElementById('luckText').textContent = state.luck;
 const invBox = document.getElementById('inventoryBox');
 invBox.innerHTML = '';
 if (state.items.length === 0) {
-invBox.innerHTML = '🎒 空背包';
+const empty = el('span', '', '🎒 空背包');
+empty.style.fontSize = '12px';
+empty.style.opacity = '0.6';
+invBox.appendChild(empty);
 } else {
 state.items.forEach(function(item, idx) {
-const tag = document.createElement('span');
-tag.className = 'item-slot';
-tag.textContent = item.icon + ' ' + item.name;
+const tag = el('span', 'item-slot', item.icon + ' ' + item.name);
 tag.onclick = function() { useItem(idx); };
 invBox.appendChild(tag);
 });
@@ -424,14 +443,16 @@ document.documentElement.style.setProperty('--bg-bot', bot);
 function renderIntro() {
 hudBar.style.display = 'none';
 setTheme('#0f292e', '#1a4341', '#27594b');
-stage.innerHTML =
-'✨ 定制治愈互动奇幻冒险' +
-'🦌🌲✨' +
-'Cara 的星光森林奇幻物语' +
-'黄昏时分，一只背着邮差包的小白鹿停在窗前，递给 Cara 一封散发着青草香的信件——
-
-「森林深处的星光树屋正准备举办一场只属于你的疗愈茶话会，向导 咩咩咩 已在林间小径等候。带上你的好心情，出发吧！」' +
-'🌟 推开木门，踏入星光森林';
+stage.innerHTML = '';
+stage.appendChild(el('div', 'chapter-tag', '✨ 定制治愈互动奇幻冒险'));
+stage.appendChild(el('div', 'scene-art', '🦌🌲✨'));
+stage.appendChild(el('h1', '', 'Cara 的星光森林奇幻物语'));
+stage.appendChild(el('div', 'story-text',
+'黄昏时分，一只背着邮差包的小白鹿停在窗前，递给 Cara 一封散发着青草香的信件——\n\n「森林深处的星光树屋正准备举办一场只属于你的疗愈茶话会，向导 咩咩咩 已在林间小径等候。带上你的好心情，出发吧！」'
+));
+const choices = el('div', 'choices');
+choices.appendChild(makeChoiceBtn('🌟 推开木门，踏入星光森林', '', startGame, true));
+stage.appendChild(choices);
 }
 function startGame() {
 playChime(523.25);
@@ -442,15 +463,17 @@ renderChapter1();
 }
 function renderChapter1() {
 setTheme('#133133', '#1f4e48', '#2d6a58');
-stage.innerHTML =
-'第一章 · 萤火虫分岔小径' +
-'🍄🏮🌿' +
-'森林入口的温柔微风' +
-'刚走进森林，向导 咩咩咩 摇着小铃铛迎了上来：「欢迎来到星光森林，Cara！前面有两条通往树屋的小路，你想先去哪边逛逛？」' +
-'' +
-'🍵 飘着甜香的「松鼠烘焙屋」获得补给道具' +
-'🔭 挂满风铃的「树梢观星台」灵感大幅提升' +
-'';
+stage.innerHTML = '';
+stage.appendChild(el('div', 'chapter-tag', '第一章 · 萤火虫分岔小径'));
+stage.appendChild(el('div', 'scene-art', '🍄🏮🌿'));
+stage.appendChild(el('h2', '', '森林入口的温柔微风'));
+stage.appendChild(el('div', 'story-text',
+'刚走进森林，向导 咩咩咩 摇着小铃铛迎了上来：「欢迎来到星光森林，Cara！前面有两条通往树屋的小路，你想先去哪边逛逛？」'
+));
+const choices = el('div', 'choices');
+choices.appendChild(makeChoiceBtn('🍵 飘着甜香的「松鼠烘焙屋」', '获得补给道具', function() { chooseCh1('tea'); }, false));
+choices.appendChild(makeChoiceBtn('🔭 挂满风铃的「树梢观星台」', '灵感大幅提升', function() { chooseCh1('bell'); }, false));
+stage.appendChild(choices);
 }
 function chooseCh1(type) {
 state.route = type;
@@ -463,33 +486,52 @@ changeStat(0, 25, '听着风铃声，灵感 +25！');
 }
 setTimeout(renderChapter2, 600);
 }
-function renderChapter2() {
-setTheme('#1b264f', '#274690', '#3066be');
-stage.innerHTML =
-'第二章 · 互动节奏考验' +
-'🦉🎶🌙' +
-'唤醒迷雾溪谷的树灵' +
-'通往树屋的木桥被软绵绵的云朵雾气挡住了！咩咩咩 指着发光的石台说：「只要在金色光圈收缩进绿色圆环的瞬间点击共鸣 3 次，雾气就会散开！」' +
-'' +
-'共鸣进度：0 / 3 次  |  剩余尝试：5 次' +
-'' +
-'' +
-'' +
-'点击共鸣' +
-'' +
-'看准光圈重合的瞬间点下去！' +
-'';
-startRingLoop();
-}
 let ringAnimId = null;
 let ringRadius = 160;
 let hits = 0;
 let tries = 5;
+let hitEl = null;
+let tryEl = null;
+let fbEl = null;
+let pulseEl = null;
+function renderChapter2() {
+setTheme('#1b264f', '#274690', '#3066be');
+stage.innerHTML = '';
+stage.appendChild(el('div', 'chapter-tag', '第二章 · 互动节奏考验'));
+stage.appendChild(el('div', 'scene-art', '🦉🎶🌙'));
+stage.appendChild(el('h2', '', '唤醒迷雾溪谷的树灵'));
+stage.appendChild(el('div', 'story-text',
+'通往树屋的木桥被软绵绵的云朵雾气挡住了！咩咩咩 指着发光的石台说：「只要在金色光圈收缩进绿色圆环的瞬间点击共鸣 3 次，雾气就会散开！」'
+));
+const box = el('div', 'minigame-box');
+const statusLine = el('div', '');
+statusLine.style.fontSize = '13px';
+statusLine.style.color = '#d8f3dc';
+hitEl = el('b', '', '0');
+tryEl = el('b', '', '5');
+statusLine.append('共鸣进度：', hitEl, ' / 3 次   |   剩余尝试：', tryEl, ' 次');
+const arena = el('div', 'ring-arena');
+const targetRing = el('div', 'target-ring');
+pulseEl = el('div', 'pulse-ring');
+const tapCore = el('div', 'tap-core', '点击共鸣');
+arena.appendChild(targetRing);
+arena.appendChild(pulseEl);
+arena.appendChild(tapCore);
+arena.onclick = tapRing;
+fbEl = el('div', '', '看准光圈重合的瞬间点下去！');
+fbEl.style.fontSize = '13px';
+fbEl.style.minHeight = '20px';
+fbEl.style.color = '#ffd166';
+box.appendChild(statusLine);
+box.appendChild(arena);
+box.appendChild(fbEl);
+stage.appendChild(box);
+startRingLoop();
+}
 function startRingLoop() {
 hits = 0;
 tries = 5;
 ringRadius = 165;
-const pulseEl = document.getElementById('pulseRing');
 function loop() {
 ringRadius -= 1.65;
 if (ringRadius < 45) ringRadius = 165;
@@ -504,12 +546,12 @@ ringAnimId = requestAnimationFrame(loop);
 }
 function tapRing() {
 if (hits >= 3 || tries <= 0) return;
-const fb = document.getElementById('ringFeedback');
 if (ringRadius >= 66 && ringRadius <= 116) {
 hits++;
 playChime(523.25 + hits * 110, 'sine', 0.4);
-document.getElementById('hitCount').textContent = hits;
-fb.innerHTML = '✨ 完美共鸣！清脆的琴声回荡在山谷！';
+hitEl.textContent = hits;
+fbEl.style.color = '#80ed99';
+fbEl.textContent = '✨ 完美共鸣！清脆的琴声回荡在山谷！';
 ringRadius = 165;
 if (hits >= 3) {
 cancelAnimationFrame(ringAnimId);
@@ -518,12 +560,14 @@ setTimeout(renderChapter3, 1100);
 }
 } else {
 tries--;
-document.getElementById('tryLeft').textContent = tries;
+tryEl.textContent = tries;
 changeStat(-10, 0, '节拍差了一点点，被调皮的雾气弹了一下（元气 -10）');
-fb.innerHTML = '💫 差一点点，深呼吸再试一次！';
+fbEl.style.color = '#ff758f';
+fbEl.textContent = '💫 差一点点，深呼吸再试一次！';
 if (tries <= 0) {
 cancelAnimationFrame(ringAnimId);
-fb.innerHTML = '🐑 咩咩咩出手吹散了剩下的雾气，继续前进吧！';
+fbEl.style.color = '#ffd166';
+fbEl.textContent = '🐑 咩咩咩出手吹散了剩下的雾气，继续前进吧！';
 setTimeout(renderChapter3, 1300);
 }
 }
@@ -531,18 +575,21 @@ setTimeout(renderChapter3, 1300);
 function renderChapter3() {
 setTheme('#2b2d42', '#4a4e69', '#6b705c');
 const hasBell = state.items.some(function(i) { return i.id === 'bell'; });
-const extraChoice = hasBell
-? '🎐 摇响背包里的「星光许愿风铃」道具专属通道 · 必成功'
-: '🍪 和刺猬分享随身小零食交个朋友稳妥暖心路线';
-stage.innerHTML =
-'第三章 · 秘密树洞宝藏' +
-'🐿️💎🎁' +
-'遇见抱着松果的占卜刺猬' +
-'穿过木桥后，一只戴着小眼镜的刺猬先生拦住了你们：「嘿，旅人 Cara！我这里藏着一份森林祝福，只要你的灵感足够敏锐，就能打开它。」' +
-'' +
-'✨ 闭上眼睛，凭直觉感应星光密码灵感检定（当前 ' + state.luck + '）' +
-extraChoice +
-'';
+stage.innerHTML = '';
+stage.appendChild(el('div', 'chapter-tag', '第三章 · 秘密树洞宝藏'));
+stage.appendChild(el('div', 'scene-art', '🐿️💎🎁'));
+stage.appendChild(el('h2', '', '遇见抱着松果的占卜刺猬'));
+stage.appendChild(el('div', 'story-text',
+'穿过木桥后，一只戴着小眼镜的刺猬先生拦住了你们：「嘿，旅人 Cara！我这里藏着一份森林祝福，只要你的灵感足够敏锐，就能打开它。」'
+));
+const choices = el('div', 'choices');
+choices.appendChild(makeChoiceBtn('✨ 闭上眼睛，凭直觉感应星光密码', '灵感检定（当前 ' + state.luck + '）', function() { resolveCh3('luck'); }, false));
+if (hasBell) {
+choices.appendChild(makeChoiceBtn('🎐 摇响背包里的「星光许愿风铃」', '道具专属通道 · 必成功', function() { resolveCh3('bell'); }, false));
+} else {
+choices.appendChild(makeChoiceBtn('🍪 和刺猬分享随身小零食交个朋友', '稳妥暖心路线', function() { resolveCh3('share'); }, false));
+}
+stage.appendChild(choices);
 }
 function resolveCh3(mode) {
 if (mode === 'bell') {
@@ -575,18 +622,33 @@ endingDesc = '没有什么烦恼是一杯桂花奶茶和一场森林漫步解决
 medal = '🌟 SR 级 · 浪漫星夜追风旅人';
 endingDesc = '你一路伴着微风与风铃声抵达了终点，森林里的每一片树叶都记住了 Cara 温柔的脚步。';
 }
-stage.innerHTML =
-'终章 · 星光树屋茶话会' +
-'🏡🎂🎆' +
-'抵达终点：专属你的疗愈时刻' +
-'推开树屋木门，暖黄色的灯光倾泻而出，咩咩咩 举起茶杯微笑道：
-「欢迎抵达终点，Cara！愿你在现实世界里的每一天，也像今晚的森林一样被温柔和好运包围 ✨」' +
-'' +
-'已解锁专属冒险纪念勋章' +
-'' + medal + '' +
-'' + endingDesc + '' +
-'最终元气：' + state.hp + '  |  最终灵感：' + state.luck + '' +
-'' +
-'🔄 再体验一次不同的森林路线';
+stage.innerHTML = '';
+stage.appendChild(el('div', 'chapter-tag', '终章 · 星光树屋茶话会'));
+stage.appendChild(el('div', 'scene-art', '🏡🎂🎆'));
+stage.appendChild(el('h2', '', '抵达终点：专属你的疗愈时刻'));
+stage.appendChild(el('div', 'story-text',
+'推开树屋木门，暖黄色的灯光倾泻而出，咩咩咩 举起茶杯微笑道：\n「欢迎抵达终点，Cara！愿你在现实世界里的每一天，也像今晚的森林一样被温柔和好运包围 ✨」'
+));
+const card = el('div', 'medal-card');
+const sub = el('div', '', '已解锁专属冒险纪念勋章');
+sub.style.fontSize = '12px';
+sub.style.opacity = '0.85';
+const mTitle = el('div', 'medal-title', medal);
+const mDesc = el('div', '', endingDesc);
+mDesc.style.fontSize = '13.5px';
+mDesc.style.lineHeight = '1.6';
+mDesc.style.marginTop = '8px';
+const mStat = el('div', '', '最终元气：' + state.hp + '   |   最终灵感：' + state.luck);
+mStat.style.fontSize = '12px';
+mStat.style.marginTop = '10px';
+mStat.style.color = '#ffd166';
+card.appendChild(sub);
+card.appendChild(mTitle);
+card.appendChild(mDesc);
+card.appendChild(mStat);
+stage.appendChild(card);
+const choices = el('div', 'choices');
+choices.appendChild(makeChoiceBtn('🔄 再体验一次不同的森林路线', '', startGame, true));
+stage.appendChild(choices);
 }
 renderIntro();
