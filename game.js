@@ -507,7 +507,7 @@ const panel = el('div', 'mg-panel');
 const tip = el('div', '', '请按顺序点击数字 1 到 6 的星辰节点');
 tip.style.fontSize = '13px'; tip.style.color = '#ffd166';
 const grid = el('div', 'star-grid');
-let nums =;
+let nums = new Array(1, 2, 3, 4, 5, 6);
 // 打乱顺序
 for (let i = nums.length - 1; i > 0; i--) {
 let j = Math.floor(Math.random() * (i + 1));
